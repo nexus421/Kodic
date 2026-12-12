@@ -1,0 +1,40 @@
+# Decisions
+
+Short list of what was decided and why. Reviews do not report these again. The reasoning in full is in the
+[concept](konzept.md) (German).
+
+- **Passkeys only.** No passwords, mail, SMS or TOTP. Recovery is a passkey link from an admin or `recover` on the
+  server.
+- **No mail and no SMTP.** Invites are links the admin passes on. `email_verified` is set by the admin.
+- **PKCE `S256` by default**, optional only for confidential clients that cannot do it. Public clients always need
+  it. A verifier without challenge is rejected.
+- **Clients only in the config.** No client management in the UI, no dynamic registration.
+- **Groups** as plain names per user, `groups` claim with scope `groups`, `allowedGroups` per client. No custom
+  claims beyond that.
+- **Session 12 hours, at most 24.** One passkey tap a day is cheap, a long session is not.
+- **Fixed values** for token, code and link lifetimes and the rate limit. One knob less to set wrong.
+- **No refresh tokens in v1.** Web apps keep their own sessions. Can come later when an app needs them.
+- **No back-channel logout, no consent screen, no avatars, no theming, no background image.** Initials instead of
+  pictures.
+- **Signing keys rotate every 90 days**, published two days ahead, old key one day. Protects old backups.
+- **No encryption at rest.** The database holds only hashes and public keys. A passphrase would have to be typed at
+  every restart or lie next to the file.
+- **SHA-256 for token hashes.** 256 bit random tokens, PKCE needs SHA-256 anyway. SHA-512 would add nothing.
+- **Audit log as `jsonl`**, one file per month, filtered while reading. Simpler than a table for a few thousand
+  lines.
+- **Libraries**: Yubico `webauthn-server-core` (high-level API, mature), Nimbus JOSE+JWT (standard on the JVM, used by
+  Spring Security), own OIDC endpoints (five endpoints, tested, checked against the conformance suite), Exposed DSL
+  on SQLite.
+- **Build like Dirl**: Shadow, lockfile, Klogger with SLF4J provider, own `ResultOf2` instead of KotNexLib. Java 25
+  and newer only, always the newest released versions.
+- **UI**: server-rendered kotlinx.html, one script for passkeys and states, animations only in CSS and only on the
+  sign-in pages, strict CSP. Material Symbols Rounded as inline SVG where icons carry meaning.
+- **Design "Horizont"**: Dirl colours (blue, cyan, violet), wordmark "kodic." that writes itself, icon "k.", success
+  in violet. Green and red stay for status.
+- **`Referrer-Policy: same-origin`**, not `no-referrer`: with `no-referrer` browsers send `Origin: null` on form posts
+  and the origin check would reject them.
+- **The logout page allows the app's registered target in `form-action`**: browsers apply `form-action` to the
+  redirect after the post, without it RP-initiated logout could not return to the app.
+- **Fat JAR only before 1.0**, Docker image planned for 1.0.
+- **Apache License 2.0**, not MIT: the NOTICE file with the author has to travel with every copy, the name "Kodic"
+  is not licensed with the code, and contributors grant a patent license.

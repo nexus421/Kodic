@@ -1,0 +1,37 @@
+### Kodic ###
+# The real config holds client secrets and the webhook API key. Only config.example.json is versioned
+config.json
+# Database, signing keys and audit log of local runs
+data/
+*.db
+*.db-shm
+*.db-wal
+signing-key*.json
+audit-*.jsonl
+
+### Gradle and Kotlin ###
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+.kotlin/
+
+### IntelliJ IDEA ###
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+
+### Claude Code ###
+.claude/settings.local.json
+.claude/launch.json
+
+### OS and editors ###
+.DS_Store
+Thumbs.db
+*.swp
+*~
+
+### Logs and dumps ###
+*.log
+hs_err_pid*.log

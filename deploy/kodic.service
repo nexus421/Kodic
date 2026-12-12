@@ -1,0 +1,54 @@
+[Unit]
+Description=Kodic, passkey-only OpenID Connect provider
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+# A user that exists only while Kodic runs, nobody has to create one. The name is fixed, so the command line tools
+# (recover, rotate-key) can run as the same user, see docs/deployment.md. Its data lives in /var/lib/kodic, which
+# systemd creates with mode 0700 (behind it /var/lib/private/kodic, which no other user can enter).
+DynamicUser=yes
+User=kodic
+StateDirectory=kodic
+StateDirectoryMode=0700
+WorkingDirectory=/var/lib/kodic
+# The config stays root's own file (client secrets, webhook key). systemd hands Kodic a read-only copy that only
+# Kodic can read. dataDir in the config must be /var/lib/kodic.
+LoadCredential=config.json:/etc/kodic/config.json
+ExecStart=/usr/bin/java -Xmx256m -XX:+ExitOnOutOfMemoryError -jar /opt/kodic/kodic.jar config=${CREDENTIALS_DIRECTORY}/config.json
+Restart=on-failure
+RestartSec=5
+# 64 (EX_USAGE): unknown argument. 78 (EX_CONFIG): config, database or signing key rejected.
+# A restart cannot fix either. Fix it, then run `systemctl restart kodic`.
+RestartPreventExitStatus=64 78
+# 143: the JVM's exit code after a SIGTERM (systemctl stop), which is a clean stop
+SuccessExitStatus=143
+UMask=0077
+LimitCORE=0
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+# Not MemoryDenyWriteExecute: the JIT compiler of the JVM needs writable and executable memory
+
+[Install]
+WantedBy=multi-user.target

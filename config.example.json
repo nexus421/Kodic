@@ -1,0 +1,34 @@
+{
+  "issuer": "https://auth.example.com",
+  "host": "127.0.0.1",
+  "port": 8090,
+  "dataDir": "/var/lib/kodic",
+  "rpName": "Kodic",
+  "sessionLifetimeHours": 12,
+  "clients": [
+    {
+      "id": "grafana",
+      "name": "Grafana",
+      "secret": "replace-with-at-least-32-random-characters",
+      "allowedGroups": ["grafana-users"],
+      "redirectUris": ["https://grafana.example.com/login/generic_oauth"],
+      "postLogoutRedirectUris": ["https://grafana.example.com/login"]
+    },
+    {
+      "id": "immich-app",
+      "name": "Immich",
+      "redirectUris": ["app.immich:///oauth-callback", "https://photos.example.com/auth/login"]
+    },
+    {
+      "id": "legacy-app",
+      "name": "Legacy App",
+      "secret": "replace-with-another-32-random-characters",
+      "pkce": false,
+      "redirectUris": ["https://legacy.example.com/oauth/callback"]
+    }
+  ],
+  "webhook": {
+    "url": "https://knot.example.com/hook",
+    "apiKey": "replace-with-the-knot-api-key"
+  }
+}

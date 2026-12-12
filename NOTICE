@@ -1,0 +1,11 @@
+Kodic
+Copyright 2026 Marvin Kickner
+
+This product is licensed under the Apache License 2.0 (see LICENSE). It includes or is based on:
+
+- Icons (src/main/kotlin/bayern/kickner/kodic/web/Icons.kt), path data taken from Material Symbols Rounded
+  https://github.com/google/material-design-icons
+  Copyright Google LLC. Apache License 2.0, the same license as Kodic, see LICENSE.
+
+- Build setup, layout ideas and parts of the code conventions, taken from Dirl
+  https://github.com/nexus421/Dirl

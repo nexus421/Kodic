@@ -1,0 +1,51 @@
+name: Release
+
+# Runs when a release is published on GitHub. The tag must match the version in build.gradle.kts (tag v0.2.0 needs
+# version = "0.2.0"), otherwise the run fails and attaches nothing. Then it runs all tests including the end-to-end
+# tests, builds kodic.jar, checks it and attaches it together with its SHA-256 sum. Before 1.0 there is only the JAR,
+# a Docker image is planned for 1.0.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  jar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check that the tag matches the version
+        run: |
+          version="$(sed -n 's/^version = "\(.*\)"$/\1/p' build.gradle.kts)"
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match v$version from build.gradle.kts"
+            exit 1
+          fi
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: corretto
+          java-version: 25
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - name: Install Chromium with its system libraries
+        run: ./gradlew playwrightInstall -PwithDeps
+
+      - run: ./gradlew build e2eTest shadowJar
+
+      - name: Check merged SLF4J service file
+        run: test "$(unzip -p build/libs/kodic.jar META-INF/services/org.slf4j.spi.SLF4JServiceProvider)" = "bayern.kickner.klogger.slf4j.KloggerServiceProvider"
+
+      - name: Attach kodic.jar and its checksum to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd build/libs
+          sha256sum kodic.jar > kodic.jar.sha256
+          gh release upload "$GITHUB_REF_NAME" kodic.jar kodic.jar.sha256 --clobber --repo "$GITHUB_REPOSITORY"

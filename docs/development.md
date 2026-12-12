@@ -1,0 +1,114 @@
+# Development
+
+## Build and run
+
+```bash
+./gradlew build shadowJar
+```
+
+The fat JAR is `build/libs/kodic.jar`. Toolchain: Kotlin 2.5.0, Gradle 9.9.4, Shadow 9.6.1, Amazon Corretto 25
+(Gradle downloads it when missing), bytecode for Java 25. Klogger comes from `https://maven.kickner.bayern/releases`.
+
+```bash
+./gradlew devRun
+```
+
+starts Kodic on `http://localhost:18080` and a small demo app on `http://localhost:18081` (data in `build/dev`).
+The first start prints the setup link. The demo app signs in with PKCE and shows the claims, and has a sign-out
+link. A second client `family-only` (`pkce: false`, `allowedGroups: family`) is configured for trying groups.
+
+## Tests
+
+```bash
+./gradlew test
+```
+
+Unit and route tests: config, OIDC flow, PKCE per client, groups, claims, signing key rotation, audit log,
+webhook retries, invites, the admin and account actions, the pages and the command line parsing. Route tests host
+the Ktor module with `testApplication`. JUnit silently skips test methods that do not return `Unit`, so write
+`fun x(): Unit = testApplication { ... }`.
+
+### Browser tests
+
+```bash
+./gradlew playwrightInstall
+./gradlew e2eTest
+```
+
+`EndToEndTest` starts Kodic in-process and drives Chromium through Playwright. Passkeys come from Chromium's
+virtual authenticator (CDP `WebAuthn`), so the real `kodic.js` runs: first admin setup, app sign-in with token
+exchange and signature check, sign-out back to the app, passkey login, invite of a second user on a phone-sized
+screen, groups with `access_denied`, and the admin pages. Screenshots land in `build/e2e`, the ones in
+`docs/images` come from there. `playwrightInstall -PwithDeps` also installs the system libraries (CI, needs sudo).
+
+### OpenID conformance suite
+
+Before 1.0 and after changes to the OIDC endpoints Kodic should be checked with the
+[OpenID conformance suite](https://gitlab.com/openid/conformance-suite) (test plan "OpenID Connect Core: Basic
+Certification Profile Authorization server test"). It runs locally with Docker and needs a Kodic reachable over
+HTTPS from the suite's containers, plus a user with a passkey for the interactive steps. This is a test aid only,
+no paid certification. It has not been run yet.
+
+## Updating dependencies
+
+Exact versions of all dependencies, transitive ones included, are locked in `gradle.lockfile`. After changing a
+version in `build.gradle.kts` run:
+
+```bash
+./gradlew dependencies --write-locks
+```
+
+Always take the newest released version, checked on Maven Central. A Gradle update also needs the new
+`distributionSha256Sum` in `gradle/wrapper/gradle-wrapper.properties`.
+
+## Icons
+
+`src/main/resources/static/icon.svg` is the app icon. `./gradlew renderIcons` renders the PNG versions
+(`apple-touch-icon.png`, `icon-192.png`, `icon-512.png`) with Playwright, they are versioned. `favicon.svg` is the
+bolder small version. UI icons are Material Symbols Rounded path data in `web/Icons.kt`, see the comment there for
+adding one.
+
+## Project layout
+
+| Package | Content |
+|---|---|
+| (root) | `Main.kt` (arguments, commands, wiring), `ResultOf2.kt` |
+| `config` | `AppConfig`, `ClientConfig`, `WebhookConfig`, validation |
+| `db` | Exposed tables, `openDatabase()` |
+| `user` | `UserRepository`, `InviteService`, profiles and groups |
+| `passkey` | Yubico adapter, `PasskeyService`, `PasskeyRepository`, `CeremonyStore` |
+| `session` | `SessionService` |
+| `oidc` | `SigningKeys` (rotation), `AuthorizationService`, `TokenService`, claims, discovery, client hints |
+| `audit` | `AuditLog` (`jsonl`, one file per month), actions, filter |
+| `notify` | `WebhookNotifier`, `FailedLoginAggregator` |
+| `maintenance` | `CleanupJob`, `KeyRotationJob` |
+| `web` | Routes, controllers, views, `Layout.kt`, `Icons.kt` |
+
+The pages follow one rule (MVI without a framework): every action is one POST, the route turns it into an intent
+(`AdminIntent`, `AccountIntent`), a controller's `handle()` does the work (checks, database, audit, webhook) and
+returns an `Outcome`. The route then redirects (Post/Redirect/Get), and the next GET loads a state object and renders
+it with a view function that decides nothing. In the browser `kodic.js` does the same in small: `dispatch()` sets
+`data-state` on the scene, CSS draws every state.
+
+## Endpoints
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /.well-known/openid-configuration` | Discovery |
+| `GET /jwks` | Public signing keys |
+| `GET, POST /authorize` | Authorization code flow |
+| `POST /token` | Code exchange |
+| `GET, POST /userinfo` | Claims for a bearer token |
+| `GET, POST /logout` | RP-initiated logout (GET asks, POST signs out) |
+| `GET /healthz` | 200 while the database works |
+| `/login`, `/login/start`, `/login/finish` | Passkey login |
+| `/invite/{token}`, `.../start`, `.../finish` | Invite and passkey links |
+| `/account`, `/account/passkeys/...` | Own account |
+| `/admin`, `/admin/users/{id}`, `/admin/invites`, `/admin/apps`, `/admin/activity` | Administration |
+
+## Code style
+
+Same conventions as Dirl: `.not()` instead of `!`, small `if`s without braces, `runCatching` by default, expected
+outcomes as `ResultOf2` and sealed types instead of exceptions, injectable `clock`, KDoc on every public declaration.
+No em dashes, no en dashes and no semicolons in prose. Code, KDoc, comments and docs are English, the concept stays
+German.

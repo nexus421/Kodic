@@ -1,0 +1,5 @@
+# Line endings: LF everywhere, CRLF only for the Windows wrapper script
+* text=auto eol=lf
+*.bat text eol=crlf
+*.png binary
+*.jar binary
