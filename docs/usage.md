@@ -82,3 +82,16 @@ support RP-initiated logout send you to Kodic when you sign out in the app, Kodi
 
 A user who lost every passkey gets a passkey link from an admin. An admin who lost every passkey runs
 `recover=<username>` on the server, see [Deployment](deployment.md#command-line-tools).
+
+## Switching from Pocket ID
+
+There is no import. Invite every user again, each creates a new passkey, and add every app again. In the app's
+settings replace issuer, client ID and secret with the values Kodic shows, the redirect URI stays the same.
+
+Every user gets a new `sub` (the user's UUID, shown in the address of the user page `/admin/users/{id}`). Apps that
+link accounts by `sub`, which most do, see a new user. Prepare that in the app before the switch. **Dirl**, for
+example, lets only known `sub` values into an existing vault: put your new `sub` into `oidc.allowedSubjects`, sign
+in, then allow the other users from their access requests and remove the old entries.
+
+Kodic sends `sub`, `preferred_username`, `name`, `email`, `email_verified` and `groups`. Apps that need refresh tokens,
+wildcard redirect URIs, `picture`, `given_name`, `family_name` or custom claims do not work with Kodic.

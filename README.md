@@ -87,7 +87,7 @@ As a service with systemd and a reverse proxy see [Deployment](docs/deployment.m
 
 ## Documentation
 
-- [Usage](docs/usage.md): first admin, invites, passkeys, groups, apps, activity, recovery
+- [Usage](docs/usage.md): first admin, invites, passkeys, groups, apps, activity, recovery, switching from Pocket ID
 - [Configuration](docs/configuration.md): config file, connecting an app
 - [Deployment](docs/deployment.md): systemd, reverse proxy, backups, command line tools
 - [Security](docs/security.md): what Kodic protects and what you should do
