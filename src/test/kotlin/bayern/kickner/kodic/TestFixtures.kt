@@ -2,9 +2,11 @@ package bayern.kickner.kodic
 
 import bayern.kickner.kodic.audit.AuditLog
 import bayern.kickner.kodic.config.AppConfig
-import bayern.kickner.kodic.config.ClientConfig
 import bayern.kickner.kodic.db.openDatabase
+import bayern.kickner.kodic.oidc.Client
+import bayern.kickner.kodic.oidc.ClientRepository
 import bayern.kickner.kodic.oidc.SigningKeys
+import bayern.kickner.kodic.security.sha256Hex
 import bayern.kickner.kodic.passkey.VerifiedRegistration
 import bayern.kickner.kodic.user.Profile
 import bayern.kickner.kodic.user.User
@@ -35,16 +37,22 @@ const val TEST_CHALLENGE = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"
 
 const val TEST_SECRET = "0123456789abcdef0123456789abcdef-secret"
 
-val confidentialClient = ClientConfig("app", "App", TEST_SECRET, redirectUris = listOf("https://app.example.com/callback"))
-val publicClient = ClientConfig("native", "Native", null, redirectUris = listOf("http://127.0.0.1:9000/callback"))
+val confidentialClient = Client("app", "App", sha256Hex(TEST_SECRET), redirectUris = listOf("https://app.example.com/callback"))
+val publicClient = Client("native", "Native", null, redirectUris = listOf("http://127.0.0.1:9000/callback"))
 
 /** A confidential client without PKCE requirement, for apps that cannot do PKCE. */
-val legacyClient = ClientConfig("legacy", "Legacy", TEST_SECRET, pkce = false, redirectUris = listOf("https://legacy.example.com/callback"))
+val legacyClient = Client("legacy", "Legacy", sha256Hex(TEST_SECRET), pkce = false, redirectUris = listOf("https://legacy.example.com/callback"))
 
 /** A client only the group `family` may use. */
-val familyClient = ClientConfig("photos", "Photos", TEST_SECRET, allowedGroups = listOf("family"), redirectUris = listOf("https://photos.example.com/callback"))
+val familyClient = Client("photos", "Photos", sha256Hex(TEST_SECRET), allowedGroups = listOf("family"), redirectUris = listOf("https://photos.example.com/callback"))
 
-fun testConfig(): AppConfig = AppConfig(issuer = "http://localhost:8090", clients = listOf(confidentialClient, publicClient, legacyClient, familyClient))
+/** Every test client. */
+val testClients = listOf(confidentialClient, publicClient, legacyClient, familyClient)
+
+fun testConfig(): AppConfig = AppConfig(issuer = "http://localhost:8090")
+
+/** Stores [clients] with their known test secrets. */
+fun ClientRepository.seed(clients: List<Client> = testClients): ClientRepository = apply { clients.forEach { insert(it) } }
 
 /** A fresh temporary folder. */
 fun tempDir(): Path = Files.createTempDirectory("kodic-test")
@@ -69,6 +77,7 @@ fun UserRepository.createTestUser(
 fun fakeRegistration(): VerifiedRegistration =
     VerifiedRegistration(UUID.randomUUID().toString(), "cose", 0, backupEligible = true, backedUp = true, transports = listOf("internal"))
 
-/** All services on a temporary database with [clock]. */
-fun testServices(clock: TestClock = TestClock(), config: AppConfig = testConfig()): Services =
+/** All services on a temporary database with [clock], the [clients] already stored. */
+fun testServices(clock: TestClock = TestClock(), config: AppConfig = testConfig(), clients: List<Client> = testClients): Services =
     createServices(config, tempDatabase(), tempSigningKeys(clock), AuditLog(tempDir().resolve("audit"), clock.function), clock = clock.function)
+        .also { it.clients.seed(clients) }

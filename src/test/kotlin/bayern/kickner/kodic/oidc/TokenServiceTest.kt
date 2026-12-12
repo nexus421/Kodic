@@ -8,6 +8,7 @@ import bayern.kickner.kodic.confidentialClient
 import bayern.kickner.kodic.createTestUser
 import bayern.kickner.kodic.legacyClient
 import bayern.kickner.kodic.publicClient
+import bayern.kickner.kodic.seed
 import bayern.kickner.kodic.security.s256Challenge
 import bayern.kickner.kodic.tempDatabase
 import bayern.kickner.kodic.tempSigningKeys
@@ -36,7 +37,7 @@ class TokenServiceTest {
     private val codes = CodeRepository(db, clock = clock.function)
     private val accessTokens = AccessTokenRepository(db, 60.minutes, clock.function)
     private val service = TokenService(
-        ClientRegistry(listOf(confidentialClient, publicClient, legacyClient)),
+        ClientRepository(db, clock.function).seed(listOf(confidentialClient, publicClient, legacyClient)),
         codes,
         accessTokens,
         IdTokenFactory("https://auth.example.com", keys, 60.minutes, clock.function),

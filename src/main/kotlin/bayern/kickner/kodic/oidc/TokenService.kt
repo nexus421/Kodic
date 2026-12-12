@@ -31,7 +31,7 @@ data class TokenGrant(val body: JsonObject, val user: User, val clientId: String
 
 /** The token endpoint's logic: authorization code plus PKCE in, access token plus ID token out. */
 class TokenService(
-    private val clients: ClientRegistry,
+    private val clients: ClientRepository,
     private val codes: CodeRepository,
     private val accessTokens: AccessTokenRepository,
     private val idTokens: IdTokenFactory,

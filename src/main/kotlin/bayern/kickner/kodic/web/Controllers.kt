@@ -84,6 +84,9 @@ sealed interface AdminIntent {
 
     /** Create a link that adds a passkey to [userId]. */
     data class PasskeyLink(val userId: String) : AdminIntent
+
+    /** Make [userId] an admin or a user. [confirmed] tells whether the admin confirmed it with a passkey just now. */
+    data class SetAdmin(val userId: String, val isAdmin: Boolean, val confirmed: Boolean) : AdminIntent
 }
 
 /** Handles [AdminIntent]s. The routes make sure only admins get here. */
@@ -155,6 +158,22 @@ class AdminController(private val services: Services) {
             }
 
             is ResultOf2.Failure -> Outcome.Failed(result.value.message, intent.userId)
+        }
+
+        is AdminIntent.SetAdmin -> if (intent.confirmed.not()) Outcome.Failed("Confirm the change with your passkey.", intent.userId) else {
+            val before = services.users.findById(intent.userId)
+            when (val result = services.users.setAdmin(intent.userId, intent.isAdmin, actingUserId = actor.id)) {
+                is ResultOf2.Success -> {
+                    val user = result.value
+                    if (before != null && before.isAdmin != user.isAdmin) {
+                        audit.record(if (user.isAdmin) AuditAction.ADMIN_GRANTED else AuditAction.ADMIN_REVOKED, actor = actor.username, target = user.username, ip = ip)
+                        services.notifier.send(KodicEvent.AdminRoleChanged(user.username, user.isAdmin, actor.username))
+                    }
+                    Outcome.Redirect("/admin/users/${intent.userId}?notice=${if (user.isAdmin) "admin-granted" else "admin-revoked"}")
+                }
+
+                is ResultOf2.Failure -> Outcome.Failed(result.value.message, intent.userId)
+            }
         }
 
         is AdminIntent.PasskeyLink -> {

@@ -10,7 +10,7 @@ Das Projekt ist ein **Experiment und Proof of Concept**. Vor 1.0 gibt es nur die
 
 Pocket ID war attraktiv, weil es hübsch und einfach war. Mit v3.0 kommen MCP-Server, Terraform, HA, LDAP, Custom Claims, Theming usw. dazu. Ziel ist ein eigener OIDC-Provider, der dauerhaft auf das Nötigste reduziert bleibt:
 
-- Login an selbst gehosteten Apps (Grafana, Nextcloud, Immich, Dirl, Kovexy ...) per Passkey.
+- Login an selbst gehosteten Apps (Dirl, Kovexy, Nextcloud, Immich ...) per Passkey.
 - Eine einzige JAR, eine JSON-Config, eine SQLite-Datei, ein Schlüssel-File, ein Audit-Log.
 - KISS ist das Produktmerkmal. Die Liste in Abschnitt 3 ist Teil des Versprechens, nicht nur ein Zwischenstand.
 - Trotzdem schick: schlichtes, elegantes Design mit ruhigen Animationen. Der Login-Screen ist das Aushängeschild (Abschnitt 10).
@@ -26,14 +26,14 @@ Pocket ID war attraktiv, weil es hübsch und einfach war. Mit v3.0 kommen MCP-Se
 | F3 | Login ausschließlich per Passkey (WebAuthn, discoverable credential, ohne Benutzernamen-Eingabe) |
 | F4 | Kein Passwort, keine Mail, kein SMTP, kein TOTP |
 | F5 | Discovery (`/.well-known/openid-configuration`), JWKS, Token, UserInfo, RP-initiated Logout |
-| F6 | Clients werden ausschließlich in der Config-Datei gepflegt, nicht in der UI |
+| F6 | Apps (Clients) werden im Admin-Bereich verwaltet: anlegen mit geführtem Formular (vier Fragen), bearbeiten, Secret erneuern, löschen. Das Secret erzeugt Kodic, zeigt es genau einmal und speichert nur den Hash. Danach alle Werte, die die App braucht, mit Kopieren-Knopf. Jede Änderung verlangt eine frische Passkey-Bestätigung (Abschnitt 11) |
 | F7 | Benutzer werden per Einmal-Link eingeladen. Den Link gibt der Admin selbst weiter |
 | F8 | Ein Benutzer kann eigene Passkeys hinzufügen, umbenennen und löschen. Der letzte Passkey kann nicht gelöscht werden. Hinweis in der UI, mindestens zwei Passkeys zu hinterlegen |
-| F9 | Ein Admin kann Benutzer einladen, Anzeigename, Mail, Mail-Status und Gruppen ändern, Benutzer deaktivieren und löschen und einen "Passkey hinzufügen"-Link erzeugen |
+| F9 | Ein Admin kann Benutzer einladen, Anzeigename, Mail, Mail-Status und Gruppen ändern, Benutzer deaktivieren und löschen, einen "Passkey hinzufügen"-Link erzeugen und Benutzer zum gleichwertigen Admin machen oder die Rolle entziehen (mit Passkey-Bestätigung, nie die eigene, der letzte aktive Admin bleibt) |
 | F10 | Benachrichtigungen ausschließlich per Webhook an KNot (`POST /hook`, `X-API-Key`, JSON `{subject, body}`), mit Wiederholung |
 | F11 | Erster Start ohne Benutzer: ein Setup-Link für den ersten Admin wird ins Log geschrieben |
 | F12 | Claims: `sub`, `preferred_username`, `name`, `email`, `email_verified`, `groups` |
-| F13 | Gruppen: frei benannte Gruppen pro Benutzer, Claim `groups` mit Scope `groups`. Pro Client optional `allowedGroups`: nur Mitglieder dürfen sich dort anmelden |
+| F13 | Gruppen: frei benannte Gruppen pro Benutzer, Claim `groups` mit Scope `groups`. Pro App optional erlaubte Gruppen: nur Mitglieder dürfen sich dort anmelden. Gruppen werden in Formularen aus den vorhandenen ausgewählt, nie als Freitext getippt. Eine neue Gruppe entsteht nur über das eigene Feld "New group" am Benutzer |
 | F14 | `email_verified` setzt der Admin pro Benutzer, Standard `false` |
 | F15 | Notfall-Zugang über die Kommandozeile: `recover=<username>` schreibt einen "Passkey hinzufügen"-Link ins Log |
 | F16 | Signierschlüssel werden automatisch rotiert, zusätzlich manuell per `rotate-key` |
@@ -56,11 +56,11 @@ Pocket ID war attraktiv, weil es hübsch und einfach war. Mit v3.0 kommen MCP-Se
 
 - Passwörter, Mail-Versand und SMTP, SMS, TOTP, Magic Links. Mails werden nicht per Bestätigungsmail geprüft, der Admin setzt den Status
 - LDAP, SCIM, externe Identity-Provider (Social Login)
-- Dynamische Client-Registrierung, Client-Verwaltung in der UI
+- Dynamische Client-Registrierung
 - Implicit Flow, Hybrid Flow, Device Code, Client Credentials, Password Grant
 - Refresh-Tokens in v1 (nachrüstbar auf Wunsch, Web-Apps verwalten ihre Sitzung selbst)
 - Custom Claims über `groups` hinaus
-- Consent-Seite (alle Clients sind vom Admin eingetragen und damit vertrauenswürdig)
+- Consent-Seite (alle Apps sind vom Admin eingetragen und damit vertrauenswürdig, deshalb die Passkey-Bestätigung bei jeder App-Änderung)
 - Back-Channel-Logout. Das Abmelden bei Kodic selbst (RP-initiated Logout) ist dagegen enthalten
 - Theming, eigenes CSS, Hintergrundbilder, mehrere Sprachen (UI nur Englisch)
 - Avatare und Profilbilder. Stattdessen Initialen
@@ -86,12 +86,12 @@ Pakete unter `bayern.kickner.kodic`:
 | Paket | Inhalt |
 |---|---|
 | (root) | `Main.kt`: Argumente, Config laden, alles verdrahten, Server starten. `ResultOf2.kt` (eigene Kopie, ersetzt KotNexLib), `Common.kt` |
-| `config` | `AppConfig`, `ClientConfig`, `WebhookConfig`, `ConfigLoader` |
+| `config` | `AppConfig`, `WebhookConfig`, `ConfigLoader` |
 | `db` | Exposed-Tabellen, `openDatabase()` |
 | `user` | `UserRepository`, `InviteService`, Gruppen |
 | `passkey` | `KodicCredentialRepository` (Yubico-Adapter), `PasskeyService`, `CeremonyStore` |
 | `session` | `SessionService` |
-| `oidc` | `SigningKeys` (inkl. Rotation), `ClientRegistry`, `AuthorizationService`, `TokenService`, `IdTokenFactory`, `Discovery` |
+| `oidc` | `SigningKeys` (inkl. Rotation), `ClientRepository`, `AuthorizationService`, `TokenService`, `IdTokenFactory`, `Discovery` |
 | `audit` | `AuditLog` mit `record(...)`, `AuditAction`, Lesen und Filtern der `jsonl`-Dateien |
 | `web` | Routen, `Layout.kt` (Seitenbausteine), `Icons.kt` (Material Symbols Rounded als Pfaddaten), Security-Header, Origin-Prüfung |
 | `notify` | `WebhookNotifier`, `FailedLoginAggregator` |
@@ -161,22 +161,21 @@ Nur, was man wirklich ändert. Alles andere sind feste, gute Standardwerte (Absc
 | `rpName` | String | `Kodic` | Name im Passkey-Dialog |
 | `sessionLifetimeHours` | Int | `12` | Absolute Lebensdauer der Kodic-Session. Höchstens `24` |
 | `trustForwardedHeaders` | Boolean | `true` | `X-Forwarded-For` für Logs und Rate-Limit. Warnung im Log, wenn `host` kein Loopback ist |
-| `clients` | Liste `ClientConfig` | `[]` | siehe unten |
 | `webhook` | `WebhookConfig?` | `null` | ohne: keine Benachrichtigungen |
 
-`ClientConfig`:
+Apps stehen nicht in der Config, sondern in der Tabelle `clients` (Abschnitt Datenmodell). Felder einer App:
 
-| Feld | Typ | Default | Beschreibung |
-|---|---|---|---|
-| `id` | String | - | `client_id` |
-| `name` | String | - | Anzeigename, erscheint auf dem Login ("Sign in to Grafana") |
-| `secret` | String? | `null` | Ohne Secret ist der Client public. Mit Secret: `client_secret_basic` oder `client_secret_post`, mindestens 32 Zeichen |
-| `pkce` | Boolean | `true` | PKCE verlangen. `false` nur für Clients mit Secret erlaubt, sonst lehnt die Config ab |
-| `allowedGroups` | Liste String | `[]` | Leer: alle Benutzer. Sonst nur Mitglieder mindestens einer Gruppe |
-| `redirectUris` | Liste String | - | Exakter Vergleich, mindestens 1 |
-| `postLogoutRedirectUris` | Liste String | `[]` | |
+| Feld | Beschreibung |
+|---|---|
+| `id` | `client_id`, beim Anlegen aus dem Namen abgeleitet (`My Dirl` wird `my-dirl`, bei Kollision `my-dirl-2`), danach fest |
+| `name` | Anzeigename, erscheint auf dem Login ("Sign in to Dirl"), höchstens 60 Zeichen |
+| `secret_hash` | SHA-256 des Secrets. Kodic erzeugt 48 Buchstaben und Ziffern (285 Bit), keine `-` oder `_`, die beim Abtippen verloren gehen. `null` heißt public (läuft nur im Browser oder auf dem Handy) |
+| `pkce` | PKCE verlangen. Abschalten nur für Apps mit Secret, unter "Advanced", für alte Apps |
+| `allowed_groups` | Leer: alle Benutzer. Sonst nur Mitglieder mindestens einer Gruppe |
+| `redirect_uris` | Exakter Vergleich, 1 bis 10. `https`, `http` nur für localhost, sonst Custom-Scheme. Kein Fragment |
+| `post_logout_redirect_uris` | 0 bis 10, gleiche Regeln |
 
-Schickt ein Client mit `pkce: false` trotzdem eine `code_challenge`, wird sie geprüft. Kodic merkt sich das, und die Admin-Seite zeigt wie bei Pocket ID: "Dieser Client unterstützt PKCE, aktiviere es."
+Ob die App ein Secret hat, wird beim Anlegen mit "Where does it run?" entschieden ("On its own server" oder "Only in the browser or on a phone") und ändert sich danach nicht. Schickt eine App mit abgeschaltetem PKCE trotzdem eine `code_challenge`, wird sie geprüft. Kodic merkt sich das, und die Seite der App zeigt wie bei Pocket ID: "This app sends PKCE."
 
 `WebhookConfig`: `url` (KNot-`/hook`-URL), `apiKey`, `failedLoginWindowMinutes` (Default 15).
 
@@ -212,11 +211,11 @@ Allgemein: Zeit (`clock: () -> Long`) und Zufall (`random: SecureRandom`) sind P
 
 ### `config`
 
-- `fun loadConfig(path: Path): ResultOf2<AppConfig, List<String>>` sammelt alle Fehler auf einmal: Issuer-Schema, doppelte Client-IDs, leere Redirect-URIs, Secret zu kurz, Redirect-URI mit Fragment, `pkce: false` ohne Secret, `sessionLifetimeHours` außerhalb 1 bis 24, Webhook-URL kein http(s). Secrets erscheinen nie in Fehlermeldungen.
+- `fun loadConfig(path: Path): ResultOf2<AppConfig, List<String>>` sammelt alle Fehler auf einmal: Issuer-Schema, `sessionLifetimeHours` außerhalb 1 bis 24, Webhook-URL kein http(s). Secrets erscheinen nie in Fehlermeldungen.
 
 ### `user`
 
-- `UserRepository`: `create`, `findById`, `list`, `update(id, displayName, email, emailVerified, groups)`, `setDisabled`, `delete`, `countAdmins`. Fehler `UsernameTaken`, `InvalidUsername`, `EmailTaken`, `LastAdmin`, `SelfAction`, `NotFound`.
+- `UserRepository`: `create`, `findById`, `list`, `update(id, displayName, email, emailVerified, groups)`, `setDisabled`, `setAdmin`, `delete`, `countActiveAdmins`. Fehler `UsernameTaken`, `InvalidUsername`, `EmailTaken`, `LastAdmin`, `SelfAction`, `SelfRole`, `NotFound`.
 - Gruppennamen: `[a-z0-9._-]{1,40}`, als Liste am Benutzer gespeichert.
 - `InviteService`: `createNewUserInvite(username, displayName, email, emailVerified, groups, isAdmin)`, `createAddPasskeyInvite(userId)`, `peek`, `consume` (atomar per `UPDATE ... WHERE used_at IS NULL AND expires_at > now`), `createAdminSetupInviteIfNoUsers`.
 
@@ -231,7 +230,7 @@ Wie im Prototyp: `KodicCredentialRepository`, `CeremonyStore`, `PasskeyService` 
 ### `oidc`
 
 - `SigningKeys(file, clock, random)`: hält eine Liste von Schlüsseln mit Zustand `NEXT` (veröffentlicht, signiert noch nicht), `ACTIVE`, `RETIRING` (nur noch in `/jwks`). `fun rotateIfDue()`, `fun rotateNow()`, `val active`, `val publicJwkSet`. Beschädigte Datei: Start mit Exit 78, nie stilles Neuerzeugen.
-- `ClientRegistry`: `find`, `authenticate` (Vergleich in konstanter Zeit).
+- `ClientRepository`: `all`, `find`, `create` (erzeugt ID und Secret), `update`, `renewSecret`, `delete` (löscht offene Codes und Access-Tokens mit), `recordSignIn`, `authenticate` (Hash des gesendeten Secrets, Vergleich in konstanter Zeit). Die Prüfung der Eingaben liegt hier, nicht in den Routen.
 - `AuthorizationService`: `validate`, `decide` (prüft zusätzlich `allowedGroups`). PKCE-Pflicht je nach Client.
 - `CodeRepository`: Codes gehasht, `redeem` atomar. Zweiter Einlöseversuch widerruft alle Tokens aus dem Code.
 - `TokenService.exchange`: Grant, Client-Auth, Code, Ablauf, Client, `redirect_uri`, `code_verifier` (falls Challenge vorhanden), User aktiv.
@@ -242,12 +241,12 @@ Wie im Prototyp: `KodicCredentialRepository`, `CeremonyStore`, `PasskeyService` 
 
 - `AuditLog(dir, clock)` mit `fun record(actor, action, target, client, ip, detail)`. Eine Zeile JSON pro Ereignis, Datei `audit-YYYY-MM.jsonl`. Schreiben über einen einzigen Schreiber, nie Tokens, Codes, Links oder Secrets.
 - `fun read(filter: AuditFilter, page: Int): AuditPage` liest rückwärts, filtert nach Benutzer, Aktion, App und Zeitraum.
-- `AuditAction`: `LOGIN` (Passkey-Login bei Kodic), `APP_SIGN_IN` (Code für eine App ausgestellt), `LOGOUT`, `LOGIN_FAILED`, `ACCESS_DENIED_GROUP`, `CODE_REPLAYED`, `PASSKEY_ADDED`, `PASSKEY_REMOVED`, `PASSKEY_RENAMED`, `USER_INVITED`, `INVITE_REVOKED`, `USER_CREATED`, `USER_UPDATED`, `USER_DISABLED`, `USER_ENABLED`, `USER_DELETED`, `PASSKEY_LINK_CREATED`, `RECOVERY_LINK_CREATED`, `ADMIN_SETUP_LINK_CREATED`, `KEY_CREATED`, `KEY_REMOVED`.
+- `AuditAction`: `LOGIN` (Passkey-Login bei Kodic), `APP_SIGN_IN` (Code für eine App ausgestellt), `LOGOUT`, `LOGIN_FAILED`, `ACCESS_DENIED_GROUP`, `CODE_REPLAYED`, `PASSKEY_ADDED`, `PASSKEY_REMOVED`, `PASSKEY_RENAMED`, `USER_INVITED`, `INVITE_REVOKED`, `USER_CREATED`, `USER_UPDATED`, `USER_DISABLED`, `USER_ENABLED`, `USER_DELETED`, `ADMIN_GRANTED`, `ADMIN_REVOKED`, `PASSKEY_LINK_CREATED`, `RECOVERY_LINK_CREATED`, `ADMIN_SETUP_LINK_CREATED`, `KEY_CREATED`, `KEY_REMOVED`.
 - Fehlversuche werden zusammengefasst (z. B. "4 attempts in 2 min"), damit das Log nicht vollläuft.
 
 ### `web`
 
-- Routen: OIDC (`/.well-known/openid-configuration`, `/jwks`, `/authorize` GET+POST, `/token`, `/userinfo` GET+POST, `/logout` GET zeigt Bestätigung, POST meldet ab), Login (`/login`, `/login/start`, `/login/finish`), Einladung (`/invite/{token}` mit `start` und `finish`), Account (`/account`, Passkeys hinzufügen, umbenennen, löschen), Admin (`/admin`, Benutzer, Einladungen, Clients). Dazu `GET /admin/activity` (Filter als Query-Parameter), `GET /healthz` (200, wenn die DB antwortet, ohne Details), Gruppen und Mail-Status im Admin-Formular, Hinweis "unterstützt PKCE" pro Client.
+- Routen: OIDC (`/.well-known/openid-configuration`, `/jwks`, `/authorize` GET+POST, `/token`, `/userinfo` GET+POST, `/logout` GET zeigt Bestätigung, POST meldet ab), Login (`/login`, `/login/start`, `/login/finish`), Einladung (`/invite/{token}` mit `start` und `finish`), Account (`/account`, Passkeys hinzufügen, umbenennen, löschen), Admin (`/admin`, Benutzer, `/admin/users/{id}/role`, Einladungen), Apps (`/admin/apps`, `/admin/apps/new`, `/admin/apps/{id}` mit `secret` und `delete`), Passkey-Bestätigung (`/admin/confirm/start`, `/admin/confirm/finish`). Dazu `GET /admin/activity` (Filter als Query-Parameter), `GET /healthz` (200, wenn die DB antwortet, ohne Details), Gruppen und Mail-Status im Admin-Formular, Hinweis "unterstützt PKCE" pro App.
 - `Layout.kt`: `page`, `pageHeader`, `card`, `postButton`, `iconButton`, `badge`, `chip`, Formularfelder. Tabellen werden am Handy gestapelt.
 - `RateLimiter`, Body-Limit 64 KiB, `requireSameOrigin` für alle POST außer `/token` und `/userinfo`.
 - Security-Header: `Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; frame-ancestors 'none'; form-action 'self'; base-uri 'none'`, `Referrer-Policy: same-origin` (wie Dirl, `no-referrer` lässt Browser bei Formularen `Origin: null` senden), `X-Content-Type-Options: nosniff`, `Cache-Control: no-store` auf allem Dynamischen.
@@ -257,7 +256,7 @@ Bei der Umsetzung gefunden: Browser wenden `form-action` auch auf die Weiterleit
 ### `notify`
 
 - `WebhookNotifier` mit Ktor `HttpRequestRetry` (3 Versuche, exponentielle Pause). Fehler nur ins Log, nie an den Aufrufer.
-- Ereignisse: Benutzer angelegt, gelöscht, deaktiviert, Passkey hinzugefügt oder entfernt, Passkey-Link oder Recovery-Link erzeugt, gebündelte Fehlversuche, Schlüssel rotiert, Admin-Setup-Link erzeugt. Nachrichten enthalten nie Links, Tokens oder Codes.
+- Ereignisse: Benutzer angelegt, gelöscht, deaktiviert, Admin-Rolle vergeben oder entzogen, Passkey hinzugefügt oder entfernt, Passkey-Link oder Recovery-Link erzeugt, gebündelte Fehlversuche, Schlüssel rotiert, Admin-Setup-Link erzeugt. Nachrichten enthalten nie Links, Tokens oder Codes.
 
 ### `maintenance`
 
@@ -274,6 +273,7 @@ Bei der Umsetzung gefunden: Browser wenden `form-action` auch auf die Weiterleit
 | `sessions` | `id`, `token_hash` unique, `user_id` FK cascade, `auth_time`, `expires_at` |
 | `auth_codes` | `id`, `code_hash` unique, `client_id`, `user_id` FK cascade, `redirect_uri`, `scopes`, `nonce`, `code_challenge` (nullable), `auth_time`, `expires_at`, `used_at` |
 | `access_tokens` | `id`, `token_hash` unique, `client_id`, `user_id` FK cascade, `scopes`, `code_id`, `expires_at`, `revoked` |
+| `clients` | `id` PK, `name`, `secret_hash` (nullable), `pkce`, `allowed_groups` (Text, durch Leerzeichen getrennt), `redirect_uris` und `post_logout_redirect_uris` (eine pro Zeile), `created_at`, `last_sign_in_at` |
 | `client_hints` | `client_id` PK, `sent_pkce_at` (für den Hinweis "unterstützt PKCE") |
 
 Alle Tokens nur als SHA-256-Hash. Zeitpunkte als Unix-Millisekunden. Vor 1.0 sind brechende Änderungen am Schema erlaubt, ohne Migrationscode, aber immer angekündigt.
@@ -323,12 +323,13 @@ Referenz: Design-Canvas in Claude (privat), Boards "H · Finaler Kandidat", "Ico
 ## 11. Sicherheit (Zusammenfassung)
 
 - PKCE `S256`, für public Clients Pflicht, Codes 60 s und einmalig, Redirect-URIs exakt.
-- Client-Secrets nur in der Config (Datei 0600), Vergleich in konstanter Zeit.
+- Client-Secrets erzeugt Kodic, zeigt sie einmal und speichert nur den SHA-256-Hash. Vergleich in konstanter Zeit.
+- Step-up für Apps: Jede App-Änderung (anlegen, speichern, neues Secret, löschen) verlangt direkt davor den Passkey des Admins (`userVerification: required`, nur seine eigenen Passkeys). Die Bestätigung ist ein Einmal-Nachweis, an die Session gebunden, 2 Minuten gültig, im Speicher. Grund: Ohne Consent-Seite würde eine geklaute Admin-Session mit einer fremden Redirect-URI still Logins abgreifen. Jede Änderung landet im Audit und per Webhook mit den Redirect-URIs. Dasselbe gilt für Rollenwechsel (`/admin/users/{id}/role`): Admin machen oder Rolle entziehen nur mit Passkey, nie die eigene Rolle, der letzte aktive Admin bleibt. Der Rest der Benutzerverwaltung hat bewusst kein Step-up.
 - Cookies: `__Host-` Präfix, `Secure`, `HttpOnly`, `SameSite=Lax`, `Path=/`.
 - CSRF: Origin-Prüfung bei allen Formular-POSTs. Clickjacking: `frame-ancestors 'none'`.
 - Rate-Limit pro IP, `iss` im Authorization-Response (RFC 9207), keine personenbezogenen Daten im User-Handle.
 - Session absolut 12 h (höchstens 24 h). Danach einmal am Tag den Passkey.
-- Keine Verschlüsselung auf der Platte: Die DB enthält nur Hashes und öffentliche Passkey-Schlüssel. Geheim sind nur Signierschlüssel und Client-Secrets. Schutz über Dateirechte, `DynamicUser` und `StateDirectory`. Ob die Platte des VPS verschlüsselt ist, ist nicht zugesichert (Hetzner).
+- Keine Verschlüsselung auf der Platte: Die DB enthält nur Hashes und öffentliche Passkey-Schlüssel. Geheim sind nur die Signierschlüssel, Client-Secrets liegen nur als Hash vor. Schutz über Dateirechte, `DynamicUser` und `StateDirectory`. Ob die Platte des VPS verschlüsselt ist, ist nicht zugesichert (Hetzner).
 - Schlüsselrotation alle 90 Tage, damit ein altes Backup mit Schlüssel wertlos wird.
 - Logs und Audit enthalten nie Tokens, Codes, Secrets oder Links. Ausnahmen, bewusst: Admin-Setup-Link beim ersten Start und `recover`-Link, beide nur im Log des Servers.
 - Quantensicherheit: SHA-256 ist ausreichend. RSA- und Passkey-Signaturen wären angreifbar, gelten aber nur im Moment der Prüfung. Umstieg, sobald Browser und Apps quantensichere Verfahren können.
@@ -357,7 +358,7 @@ Referenz: Design-Canvas in Claude (privat), Boards "H · Finaler Kandidat", "Ico
 | Passkey unbekannt (gelöscht) | Fehlermeldung, Fehlversuch zählt für Webhook |
 | Signaturzähler rückläufig (und nicht 0) | Login abgelehnt, Webhook-Ereignis (Hinweis auf geklonten Authenticator) |
 | Letzter Passkey löschen | Abgelehnt |
-| Letzten Admin löschen oder deaktivieren | Abgelehnt |
+| Letzten Admin löschen, deaktivieren oder herabstufen | Abgelehnt |
 | Einladung abgelaufen oder benutzt | Fehlerseite |
 | Username einer Einladung inzwischen vergeben | Fehlerseite beim Einlösen |
 | Zwei Tabs lösen dieselbe Einladung ein | Atomarer `consume`, der zweite bekommt eine Fehlerseite |
@@ -367,7 +368,7 @@ Referenz: Design-Canvas in Claude (privat), Boards "H · Finaler Kandidat", "Ico
 | Aufruf über falschen Host (Origin ≠ Issuer) | WebAuthn schlägt fehl, Formulare lehnt `requireSameOrigin` ab |
 | Neustart ohne Benutzer | Alte Setup-Einladung wird gelöscht, genau eine neue ins Log |
 | `return` zeigt auf fremde Seite | Wird durch `/account` ersetzt |
-| Admin deaktiviert oder löscht sich selbst | Abgelehnt |
+| Admin deaktiviert, löscht oder stuft sich selbst herab | Abgelehnt |
 | Zwei Benutzer mit derselben Mail | Abgelehnt (`EmailTaken`) |
 | Request-Body > 64 KiB | 413 |
 | `GET /logout` von fremder Seite | Nur Bestätigungsseite, keine Abmeldung |
@@ -388,7 +389,7 @@ Referenz: Design-Canvas in Claude (privat), Boards "H · Finaler Kandidat", "Ico
 | Test | Prüft | Erwartung |
 |---|---|---|
 | `ConfigLoaderTest.validConfig` | Vollständige gültige Datei | `Success` |
-| `ConfigLoaderTest.collectsAllErrors` | http-Issuer, doppelte Client-ID, kurzes Secret | Drei Fehler in einer Liste, Secret nicht im Text |
+| `ConfigLoaderTest.collectsAllErrors` | http-Issuer, Pfad, falscher Port, Webhook-URL | Alle Fehler in einer Liste, API-Key nicht im Text |
 | `ConfigLoaderTest.unknownKey` | Tippfehler im Feldnamen | `Failure` |
 | `AuthorizationServiceTest.unknownClient` | | `ShowError` |
 | `AuthorizationServiceTest.redirectUriMismatch` | Andere URI, auch nur Slash am Ende | `ShowError` |
@@ -423,7 +424,9 @@ Referenz: Design-Canvas in Claude (privat), Boards "H · Finaler Kandidat", "Ico
 | `OriginCheckTest.rejectsForeignOrigin` | POST mit fremdem `Origin` | 403 |
 | `CleanupJobTest.deletesOnlyExpired` | | Gültige Einträge bleiben |
 | `BootstrapTest.onlyOneSetupInvite` | Zwei "Starts" ohne User | Nur der zweite Link gültig |
-| `ConfigLoaderTest.pkceOffWithoutSecret` | public Client mit `pkce: false` | Fehler |
+| `ClientRepositoryTest` | public App mit PKCE aus, schlechte Redirect-URIs, ungültige Gruppe, ID-Kollision | Fehler mit Meldung, `dirl-2`, Secret nur als Hash |
+| `AppManagementTest` | App-Änderung ohne, mit fremder, abgelaufener oder doppelt benutzter Bestätigung | Abgelehnt, nichts gespeichert |
+| `AdminRoleTest` | Rollenwechsel ohne Bestätigung, eigene Rolle, Nicht-Admin, neuer Admin entzieht dem ersten die Rolle | Nur mit Bestätigung, eigene Rolle abgelehnt, Rolle sofort weg |
 | `ConfigLoaderTest.sessionLifetimeTooLong` | 25 h | Fehler |
 | `AuthorizationServiceTest.pkceOptionalForConfidential` | `pkce: false`, keine Challenge | `Valid` |
 | `AuthorizationServiceTest.groupDenied` | Benutzer ohne erlaubte Gruppe | `access_denied` |
@@ -433,7 +436,7 @@ Referenz: Design-Canvas in Claude (privat), Boards "H · Finaler Kandidat", "Ico
 | `AuditLogTest.filterAndPaging` | Einträge über zwei Monatsdateien | Richtige Reihenfolge, Filter greifen, keine Secrets |
 | `RecoverTest.writesLinkForKnownUser` | `recover=alex` | Link gültig, Audit-Eintrag |
 | `HealthTest` | DB erreichbar | 200 |
-| `EndToEndTest` (Playwright, virtueller Authenticator) | Einladung, Passkey anlegen, OIDC-Login mit Test-Client, Abmelden | Code eingetauscht, ID-Token gültig, Session weg |
+| `EndToEndTest` (Playwright, virtueller Authenticator) | Einrichtung, Dirl im UI anlegen mit Passkey-Bestätigung, Secret einmal, OIDC-Login, Abmelden, Einladung, App auf Gruppe beschränkt | Code eingetauscht, ID-Token gültig, Session weg |
 
 Zusätzlich vor 1.0 und bei Änderungen an den OIDC-Endpunkten: **OpenID Conformance Suite** lokal per Docker gegen Kodic. Nur zum Testen, keine kostenpflichtige Zertifizierung.
 

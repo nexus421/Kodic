@@ -15,7 +15,7 @@ import io.ktor.server.routing.RoutingContext
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 
-/** Administration: users, invites, apps and activity. Only for admins. */
+/** Administration: users, invites and activity. Only for admins, apps are in [appRoutes]. */
 fun Route.adminRoutes(services: Services) {
     get("/admin") {
         val session = call.adminPage(services) ?: return@get
@@ -29,12 +29,6 @@ fun Route.adminRoutes(services: Services) {
         call.respondUserEdit(services, session, user.id, notice = noticeText(call.request.queryParameters["notice"]))
     }
 
-    get("/admin/apps") {
-        val session = call.adminPage(services) ?: return@get
-        val state = AppsState(session.user, services.clients.all, services.clientHints.clientsSendingPkce())
-        call.respondAppPage("Apps", session.user, Section.ADMIN) { appsView(state) }
-    }
-
     get("/admin/activity") {
         val session = call.adminPage(services) ?: return@get
         val query = call.request.queryParameters
@@ -45,14 +39,14 @@ fun Route.adminRoutes(services: Services) {
         val app = query["app"]?.ifBlank { null }
         val filter = AuditFilter(user = user, category = category, app = app, since = period.millis?.let { now - it })
         val page = services.audit.query(filter, page = query["page"]?.toIntOrNull() ?: 0)
-        val state = ActivityState(session.user, page, user, category, app, period, services.users.list().map { it.username }, services.clients.all.map { it.name }, now)
+        val state = ActivityState(session.user, page, user, category, app, period, services.users.list().map { it.username }, services.clients.all().map { it.name }, now)
         call.respondAppPage("Activity", session.user, Section.ACTIVITY) { activityView(state) }
     }
 
     adminPost(services, "/admin/invites") { form ->
         AdminIntent.Invite(
             username = form["username"].orEmpty().trim().lowercase(),
-            profile = Profile(form["displayName"].orEmpty(), normalizeEmail(form["email"]), form["emailVerified"] == "true", parseGroups(form["groups"])),
+            profile = Profile(form["displayName"].orEmpty(), normalizeEmail(form["email"]), form["emailVerified"] == "true", chosenGroups(form)),
             isAdmin = form["isAdmin"] == "true"
         )
     }
@@ -60,13 +54,22 @@ fun Route.adminRoutes(services: Services) {
     adminPost(services, "/admin/users/{id}") { form ->
         AdminIntent.UpdateUser(
             call.parameters["id"].orEmpty(),
-            Profile(form["displayName"].orEmpty(), normalizeEmail(form["email"]), form["emailVerified"] == "true", parseGroups(form["groups"]))
+            Profile(form["displayName"].orEmpty(), normalizeEmail(form["email"]), form["emailVerified"] == "true", chosenGroups(form))
         )
     }
     adminPost(services, "/admin/users/{id}/disable") { AdminIntent.Disable(call.parameters["id"].orEmpty()) }
     adminPost(services, "/admin/users/{id}/enable") { AdminIntent.Enable(call.parameters["id"].orEmpty()) }
     adminPost(services, "/admin/users/{id}/delete") { AdminIntent.Delete(call.parameters["id"].orEmpty()) }
     adminPost(services, "/admin/users/{id}/passkey-link") { AdminIntent.PasskeyLink(call.parameters["id"].orEmpty()) }
+
+    // A role change hands out or takes away full control, so like an app change it needs a fresh passkey confirmation
+    post("/admin/users/{id}/role") {
+        val session = call.adminSession(services) ?: return@post
+        val form = call.receiveParameters()
+        val confirmed = services.confirmations.redeem(form["confirmation"], session.id)
+        val intent = AdminIntent.SetAdmin(call.parameters["id"].orEmpty(), form["role"] == "admin", confirmed)
+        call.respondAdminOutcome(services, session, services.adminController.handle(intent, session.user, services.addressOf(call)))
+    }
 }
 
 /** One admin action: checks session, origin and role, turns the form into an intent and answers its outcome. */
@@ -74,24 +77,33 @@ private fun Route.adminPost(services: Services, path: String, intent: suspend Ro
     post(path) {
         val session = call.adminSession(services) ?: return@post
         val outcome = services.adminController.handle(intent(call.receiveParameters()), session.user, services.addressOf(call))
-        when (outcome) {
-            is Outcome.Redirect -> call.respondRedirect(outcome.path)
-            is Outcome.ShowLink -> {
-                val state = LinkState(session.user, outcome.title, services.config.issuer + outcome.path, outcome.username, outcome.expiresAt, outcome.details, services.clock())
-                call.respondAppPage(outcome.title, session.user, Section.ADMIN) { linkView(state) }
-            }
+        call.respondAdminOutcome(services, session, outcome)
+    }
+}
 
-            is Outcome.Failed -> {
-                val userId = outcome.userId
-                if (userId != null && services.users.findById(userId) != null) call.respondUserEdit(services, session, userId, error = outcome.message, status = HttpStatusCode.BadRequest)
-                else call.respondUsers(services, session, error = outcome.message, status = HttpStatusCode.BadRequest)
-            }
+/** Answers the [outcome] of an admin action: redirect, the link page or the form again with the error. */
+private suspend fun ApplicationCall.respondAdminOutcome(services: Services, session: ActiveSession, outcome: Outcome) {
+    when (outcome) {
+        is Outcome.Redirect -> respondRedirect(outcome.path)
+        is Outcome.ShowLink -> {
+            val state = LinkState(session.user, outcome.title, services.config.issuer + outcome.path, outcome.username, outcome.expiresAt, outcome.details, services.clock())
+            respondAppPage(outcome.title, session.user, Section.ADMIN) { linkView(state) }
+        }
+
+        is Outcome.Failed -> {
+            val userId = outcome.userId
+            if (userId != null && services.users.findById(userId) != null) respondUserEdit(services, session, userId, error = outcome.message, status = HttpStatusCode.BadRequest)
+            else respondUsers(services, session, error = outcome.message, status = HttpStatusCode.BadRequest)
         }
     }
 }
 
+/** The groups ticked in a user form plus the one typed into "New group". */
+private fun chosenGroups(form: io.ktor.http.Parameters): Set<String> =
+    form.getAll("groups").orEmpty().map { it.trim().lowercase() }.filter { it.isNotEmpty() }.toSet() + parseGroups(form["newGroup"])
+
 /** The session of an admin opening a page. Answers with a redirect or an error page and returns `null` otherwise. */
-private suspend fun ApplicationCall.adminPage(services: Services): ActiveSession? {
+internal suspend fun ApplicationCall.adminPage(services: Services): ActiveSession? {
     val session = services.sessionOf(this)
     if (session == null) {
         respondRedirect("/login")
@@ -105,7 +117,7 @@ private suspend fun ApplicationCall.adminPage(services: Services): ActiveSession
 }
 
 /** A form post by an admin. Answers with an error and returns `null` otherwise. */
-private suspend fun ApplicationCall.adminSession(services: Services): ActiveSession? {
+internal suspend fun ApplicationCall.adminSession(services: Services): ActiveSession? {
     val session = formSession(services) ?: return null
     if (session.user.isAdmin) return session
     respondMessage("Administration", "Only admins can do this.", HttpStatusCode.Forbidden, "Back to your account", "/account")
@@ -125,6 +137,7 @@ private suspend fun ApplicationCall.respondUsers(
         passkeyCounts = services.passkeys.countByUser(),
         lastUse = services.passkeys.lastUseByUser(),
         invites = services.invites.openInvites(),
+        knownGroups = services.knownGroups(),
         now = services.clock()
     )
     respondAppPage("Users", session.user, Section.ADMIN, status, notice, error) { adminUsersView(state) }
@@ -139,6 +152,6 @@ private suspend fun ApplicationCall.respondUserEdit(
     status: HttpStatusCode = HttpStatusCode.OK
 ) {
     val user = services.users.findById(userId) ?: return respondUsers(services, session, error = "User not found.", status = HttpStatusCode.NotFound)
-    val state = UserEditState(session.user, user, services.passkeys.listForUser(user.id), services.clock())
+    val state = UserEditState(session.user, user, services.passkeys.listForUser(user.id), services.knownGroups(), services.clock())
     respondAppPage(user.displayName, session.user, Section.ADMIN, status, notice, error) { userEditView(state) }
 }

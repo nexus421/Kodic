@@ -83,7 +83,8 @@ class PasskeyService(
     private val passkeys: PasskeyRepository,
     private val users: UserRepository,
     private val registrations: CeremonyStore<RegistrationCeremony> = CeremonyStore(CEREMONY_TTL),
-    private val assertions: CeremonyStore<AssertionRequest> = CeremonyStore(CEREMONY_TTL)
+    private val assertions: CeremonyStore<AssertionRequest> = CeremonyStore(CEREMONY_TTL),
+    private val confirmations: CeremonyStore<Pair<AssertionRequest, String>> = CeremonyStore(CEREMONY_TTL)
 ) {
 
     /** Starts creating a passkey for [identity]. Existing passkeys of the user are excluded by the library. */
@@ -172,5 +173,41 @@ class PasskeyService(
         val backedUp = result.isBackedUp
         passkeys.recordUse(result.credential.credentialId.base64Url, result.signatureCount, backedUp)
         return ResultOf2.Success(user)
+    }
+
+    /**
+     * Starts a fresh confirmation of the signed-in [user] before a sensitive change (step-up). Only the passkeys of
+     * [user] are offered, user verification is required as on login.
+     */
+    fun startConfirmation(user: User): CeremonyStart {
+        val request = relyingParty.startAssertion(
+            StartAssertionOptions.builder().username(user.username).userVerification(UserVerificationRequirement.REQUIRED).build()
+        )
+        val ceremonyId = confirmations.put(request to user.id)
+        return CeremonyStart(ceremonyId, request.toCredentialsGetJson())
+    }
+
+    /**
+     * Verifies a confirmation started with [startConfirmation]. It fails unless the ceremony was started for [user]
+     * and the passkey belongs to [user], so a confirmation cannot be borrowed from another account.
+     */
+    fun finishConfirmation(ceremonyId: String, credentialJson: String, user: User): ResultOf2<Unit, PasskeyError> {
+        val (request, userId) = confirmations.take(ceremonyId) ?: return ResultOf2.Failure(PasskeyError.CeremonyExpired)
+        if (userId != user.id) return ResultOf2.Failure(PasskeyError.CeremonyExpired)
+
+        val result = runCatching {
+            val response = PublicKeyCredential.parseAssertionResponseJson(credentialJson)
+            relyingParty.finishAssertion(FinishAssertionOptions.builder().request(request).response(response).build())
+        }.getOrElse {
+            warnLog { "Passkey confirmation rejected: ${it.message}" }
+            return ResultOf2.Failure(PasskeyError.InvalidResponse)
+        }
+        val owner = result.credential.userHandle.bytes.toUuidOrNull()?.toString()
+        if (result.isSuccess.not() || owner != user.id) return ResultOf2.Failure(PasskeyError.InvalidResponse)
+
+        @Suppress("DEPRECATION")
+        val backedUp = result.isBackedUp
+        passkeys.recordUse(result.credential.credentialId.base64Url, result.signatureCount, backedUp)
+        return ResultOf2.Success(Unit)
     }
 }

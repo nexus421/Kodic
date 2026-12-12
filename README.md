@@ -8,7 +8,7 @@
 
 Kodic (Kotlin Digital Identity Center) is a small, self-hosted OpenID Connect provider that signs people in with
 passkeys and nothing else. No passwords, no mail, no codes. One JAR, one JSON config, one SQLite file, one key file
-and an audit log. Simple to run, simple to use, managed in the UI except for the apps.
+and an audit log. Simple to run, simple to use, users and apps are managed in the UI.
 
 > **Status: experiment and proof of concept.** Kodic builds, passes its unit and browser tests and is used for
 > testing, not yet in real operation. Before 1.0 there is only the fat JAR, a Docker image is planned for 1.0.
@@ -19,6 +19,8 @@ and an audit log. Simple to run, simple to use, managed in the UI except for the
 | Account | Users |
 |---|---|
 | ![Account](docs/images/account.png) | ![Users](docs/images/users.png) |
+| **Add an app** | **App ready, secret shown once** |
+| ![Add an app](docs/images/app-new.png) | ![App ready](docs/images/app-created.png) |
 | **Activity** | **On the phone** |
 | ![Activity](docs/images/activity.png) | ![Invite on the phone](docs/images/invite-phone.png) |
 
@@ -27,7 +29,9 @@ and an audit log. Simple to run, simple to use, managed in the UI except for the
 - OpenID Connect authorization code flow with PKCE (`S256`), discovery, JWKS, UserInfo and RP-initiated logout
 - Sign-in with passkeys only, discoverable credentials with user verification, no username to type
 - Accounts by invite link only, the admin passes the link on, Kodic sends no mail
-- Groups per user as `groups` claim, apps can be limited to groups (`allowedGroups`)
+- Apps added in the UI in four questions, every value the app needs with a copy button, the secret shown once
+- Every app change confirmed with a passkey
+- Groups per user as `groups` claim, apps can be limited to groups
 - `email_verified` set by the admin, never assumed
 - PKCE required by default, optional only for confidential apps that cannot do it, with a hint when an app could
 - Signing keys rotate every 90 days on their own, published two days ahead, `rotate-key` for emergencies
@@ -48,7 +52,7 @@ Kodic will not get:
 
 - Passwords, mail or SMTP, TOTP, SMS or magic links
 - LDAP, SCIM or social login through other providers
-- Client management in the UI or dynamic client registration, apps live in the config file
+- Dynamic client registration
 - Implicit or hybrid flow, device code, client credentials or password grant
 - A consent screen, back-channel logout, avatars or theming
 - Custom claims beyond `groups`
@@ -64,7 +68,7 @@ new feature.
 
 Needs Java 25 or newer. Take `kodic.jar` from the [latest release](https://github.com/nexus421/Kodic/releases) or
 build it with `./gradlew build shadowJar` (JDK 25, Gradle downloads Corretto if missing). Copy
-[config.example.json](config.example.json) to `config.json`, set `issuer` and your apps (see
+[config.example.json](config.example.json) to `config.json`, set `issuer` (see
 [Configuration](docs/configuration.md#minimal-config)), then:
 
 ```bash
@@ -72,8 +76,8 @@ java -jar kodic.jar config=config.json
 ```
 
 On the first start without users Kodic writes one setup link for the first admin to its log. Open it, choose a
-username, create a passkey. Done. For local tests use `"issuer": "http://localhost:8090"`, browsers treat localhost
-as secure and passkeys work there. To click through everything with a demo app:
+username, create a passkey. Then add your apps under Admin › Apps. For local tests use `"issuer": "http://localhost:8090"` and `"dataDir": "data"`,
+browsers treat localhost as secure and passkeys work there. To click through everything with a demo app:
 
 ```bash
 ./gradlew devRun
@@ -84,7 +88,7 @@ As a service with systemd and a reverse proxy see [Deployment](docs/deployment.m
 ## Documentation
 
 - [Usage](docs/usage.md): first admin, invites, passkeys, groups, apps, activity, recovery
-- [Configuration](docs/configuration.md): config file, clients, examples for common apps
+- [Configuration](docs/configuration.md): config file, connecting an app
 - [Deployment](docs/deployment.md): systemd, reverse proxy, backups, command line tools
 - [Security](docs/security.md): what Kodic protects and what you should do
 - [Development](docs/development.md): build, tests, browser tests, endpoints, project layout

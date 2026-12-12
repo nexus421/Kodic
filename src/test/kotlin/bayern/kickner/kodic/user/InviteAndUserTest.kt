@@ -81,6 +81,23 @@ class InviteAndUserTest {
     }
 
     @Test
+    fun `any user can become an equal admin, but nobody changes his own role and the last admin stays`() {
+        val root = users.createTestUser("root", isAdmin = true)
+        val mia = users.createTestUser("mia")
+        assertFalse(mia.isAdmin)
+
+        assertEquals(UserError.SelfRole, (users.setAdmin(root.id, false, root.id) as ResultOf2.Failure).value)
+        assertTrue((users.setAdmin(mia.id, true, root.id) as ResultOf2.Success).value.isAdmin)
+        assertTrue(users.findById(mia.id)!!.isAdmin)
+        assertEquals(2, users.countActiveAdmins())
+
+        assertFalse((users.setAdmin(root.id, false, mia.id) as ResultOf2.Success).value.isAdmin)
+        assertEquals(UserError.LastAdmin, (users.setAdmin(mia.id, false, root.id) as ResultOf2.Failure).value)
+        assertTrue(users.findById(mia.id)!!.isAdmin)
+        assertEquals(UserError.NotFound, (users.setAdmin("missing", true, mia.id) as ResultOf2.Failure).value)
+    }
+
+    @Test
     fun `an email belongs to one user only`() {
         users.createTestUser("anna", email = "same@example.com")
         val second = users.createTestUser("bert")

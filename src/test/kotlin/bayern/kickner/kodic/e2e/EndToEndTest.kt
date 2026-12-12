@@ -3,7 +3,6 @@ package bayern.kickner.kodic.e2e
 import bayern.kickner.kodic.audit.AuditAction
 import bayern.kickner.kodic.audit.AuditLog
 import bayern.kickner.kodic.config.AppConfig
-import bayern.kickner.kodic.config.ClientConfig
 import bayern.kickner.kodic.createServices
 import bayern.kickner.kodic.db.openDatabase
 import bayern.kickner.kodic.oidc.SigningKeys
@@ -51,13 +50,12 @@ import java.util.Base64
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-private const val SECRET = "e2e-secret-e2e-secret-e2e-secret-1234"
-
 /**
- * The whole flow in a real Chromium: first admin setup with a passkey, OIDC sign-in of an app, token exchange,
- * sign-out, passkey login, invite of a second user, groups and the activity page. Passkeys come from Chromium's
+ * The whole flow in a real Chromium: first admin setup with a passkey, adding apps with passkey confirmation, OIDC
+ * sign-in of an app, token exchange, sign-out, passkey login, invite of a second user, groups and the activity page. Passkeys come from Chromium's
  * virtual authenticator (CDP `WebAuthn`), so `kodic.js` runs for real. Screenshots go to `build/e2e`.
  */
 @Tag("e2e")
@@ -88,17 +86,16 @@ class EndToEndTest {
     private lateinit var admin: BrowserContext
     private lateinit var page: Page
 
+    /** The secret Kodic showed once when the admin added Dirl. */
+    private lateinit var dirlSecret: String
+
     @BeforeAll
     fun start() {
         val data = tempDir()
         val config = AppConfig(
             issuer = issuer,
             port = port,
-            dataDir = data.toString(),
-            clients = listOf(
-                ClientConfig("e2e", "Dirl", SECRET, redirectUris = listOf(callback), postLogoutRedirectUris = listOf("$appBase/")),
-                ClientConfig("kovexy", "Kovexy", SECRET, allowedGroups = listOf("homelab"), redirectUris = listOf(callback))
-            )
+            dataDir = data.toString()
         )
         val keys = (SigningKeys.open(data.resolve("signing-keys.json")) as ResultOf2.Success).value
         services = createServices(config, openDatabase(data.resolve("kodic.db")), keys, AuditLog(data.resolve("audit")))
@@ -134,7 +131,7 @@ class EndToEndTest {
         cdp.send("WebAuthn.addVirtualAuthenticator", JsonObject().apply { add("options", options) })
     }
 
-    private fun authorizeUrl(clientId: String = "e2e", state: String = "st") =
+    private fun authorizeUrl(clientId: String = "dirl", state: String = "st") =
         "$issuer/authorize?response_type=code&client_id=$clientId&redirect_uri=${URLEncoder.encode(callback, Charsets.UTF_8)}" +
             "&scope=${URLEncoder.encode("openid profile email groups", Charsets.UTF_8)}&state=$state&nonce=n1" +
             "&code_challenge=$TEST_CHALLENGE&code_challenge_method=S256"
@@ -172,6 +169,34 @@ class EndToEndTest {
 
     @Test
     @Order(2)
+    fun `the admin adds Dirl, confirms with the passkey and sees the secret once`() {
+        page.navigate("$issuer/admin/apps")
+        assertContains(page.textContent("main").orEmpty(), "No apps yet")
+        page.click("a.button.primary >> nth=0")
+        waitForPath(page, "/admin/apps/new")
+        page.fill("#name", "Dirl")
+        page.fill("#redirectUris", callback)
+        page.click("text=Address after sign-out (optional)")
+        page.fill("#postLogoutRedirectUris", "$appBase/")
+        shot(page, "app-new")
+        page.click("button:has-text('Create app')")
+        page.waitForSelector("text=Dirl is ready", Page.WaitForSelectorOptions().setTimeout(15_000.0))
+        assertEquals("dirl", page.inputValue("#client-id"))
+        dirlSecret = page.inputValue("#client-secret")
+        assertTrue(dirlSecret.matches("[A-Za-z0-9]{48}".toRegex()))
+        shot(page, "app-created")
+        page.setViewportSize(390, 844)
+        shot(page, "app-created-phone")
+        page.setViewportSize(1440, 900)
+
+        page.check("#stored")
+        page.click("text=Done")
+        waitForPath(page, "/admin/apps/dirl")
+        assertFalse(page.content().contains(dirlSecret), "the secret is gone once the page is left")
+    }
+
+    @Test
+    @Order(3)
     fun `an app signs in with the session and gets valid tokens`() {
         page.navigate(authorizeUrl())
         waitForCallback(page)
@@ -179,7 +204,7 @@ class EndToEndTest {
         assertEquals("st", query["state"])
         assertEquals(issuer, query["iss"])
 
-        val basic = Base64.getEncoder().encodeToString("e2e:$SECRET".toByteArray())
+        val basic = Base64.getEncoder().encodeToString("dirl:$dirlSecret".toByteArray())
         val form = "grant_type=authorization_code&code=${URLEncoder.encode(query["code"]!!, Charsets.UTF_8)}&redirect_uri=${URLEncoder.encode(callback, Charsets.UTF_8)}&code_verifier=$TEST_VERIFIER"
         val token = http.send(
             HttpRequest.newBuilder(URI("$issuer/token")).header("Authorization", "Basic $basic").header("Content-Type", "application/x-www-form-urlencoded")
@@ -207,9 +232,9 @@ class EndToEndTest {
     }
 
     @Test
-    @Order(3)
+    @Order(4)
     fun `signing out at Kodic returns to the app, then a passkey login works`() {
-        page.navigate("$issuer/logout?client_id=e2e&post_logout_redirect_uri=${URLEncoder.encode("$appBase/", Charsets.UTF_8)}")
+        page.navigate("$issuer/logout?client_id=dirl&post_logout_redirect_uri=${URLEncoder.encode("$appBase/", Charsets.UTF_8)}")
         shot(page, "logout")
         page.click("button[type=submit]")
         page.waitForURL({ it: String -> it.startsWith("$appBase/") }, Page.WaitForURLOptions().setTimeout(15_000.0))
@@ -224,18 +249,27 @@ class EndToEndTest {
     }
 
     @Test
-    @Order(4)
+    @Order(5)
     fun `an invited user creates an account, groups open an app`() {
         page.navigate("$issuer/admin")
         page.fill("#username", "mia")
         page.fill("#displayName", "Mia")
         page.fill("#email", "mia@example.com")
         page.check("input[name=emailVerified]")
-        page.fill("#groups", "homelab")
+        page.fill("#newGroup", "homelab")
         page.click("text=Create invite link")
         val link = page.inputValue("#link")
         assertTrue(link.startsWith("$issuer/invite/"))
         shot(page, "invite-link")
+
+        page.navigate("$issuer/admin/apps/new")
+        page.fill("#name", "Kovexy")
+        page.fill("#redirectUris", callback)
+        page.check("input[name=access][value=groups]")
+        page.check("input[name=groups][value=homelab]")
+        page.click("button:has-text('Create app')")
+        page.waitForSelector("text=Kovexy is ready", Page.WaitForSelectorOptions().setTimeout(15_000.0))
+        assertEquals(listOf("homelab"), services.clients.find("kovexy")!!.allowedGroups)
 
         val mia = browser.newContext(Browser.NewContextOptions().setViewportSize(390, 844).setReducedMotion(com.microsoft.playwright.options.ReducedMotion.REDUCE))
         val phone = mia.newPage()
@@ -260,21 +294,38 @@ class EndToEndTest {
     }
 
     @Test
-    @Order(5)
+    @Order(6)
     fun `the admin sees users, apps and the activity`() {
         page.navigate("$issuer/admin")
         assertContains(page.textContent("main").orEmpty(), "Mia")
         shot(page, "users")
+        page.click("tr:has-text('@mia') a.icon-button")
+        page.waitForSelector("button:has-text('Make admin')")
+        shot(page, "user-edit")
+        page.click("button:has-text('Make admin')")
+        page.waitForSelector("text=The user is an admin now.", Page.WaitForSelectorOptions().setTimeout(15_000.0))
+        page.setViewportSize(390, 844)
+        page.locator("button:has-text('Remove admin role')").scrollIntoViewIfNeeded()
+        shot(page, "user-edit-phone")
+        page.setViewportSize(1440, 900)
+        page.click("button:has-text('Remove admin role')")
+        page.waitForSelector("text=The user is no admin any more.", Page.WaitForSelectorOptions().setTimeout(15_000.0))
         page.navigate("$issuer/admin/apps")
         assertContains(page.textContent("main").orEmpty(), "Kovexy")
+        shot(page, "apps")
+        page.navigate("$issuer/admin/apps/dirl")
+        page.click("text=All values for the app")
+        shot(page, "app-edit")
         page.navigate("$issuer/admin/activity")
         val text = page.textContent("main").orEmpty()
-        listOf(AuditAction.USER_CREATED, AuditAction.APP_SIGN_IN, AuditAction.LOGIN, AuditAction.ACCESS_DENIED_GROUP, AuditAction.USER_INVITED)
+        listOf(AuditAction.USER_CREATED, AuditAction.APP_CREATED, AuditAction.APP_SIGN_IN, AuditAction.LOGIN, AuditAction.ACCESS_DENIED_GROUP, AuditAction.USER_INVITED, AuditAction.ADMIN_GRANTED, AuditAction.ADMIN_REVOKED)
             .forEach { assertContains(text, it.text) }
         shot(page, "activity")
         page.setViewportSize(390, 844)
         page.navigate("$issuer/admin")
         shot(page, "users-phone")
+        page.navigate("$issuer/admin/apps/new")
+        shot(page, "app-new-phone")
         page.setViewportSize(1440, 900)
     }
 }

@@ -1,6 +1,10 @@
 package bayern.kickner.kodic.dev
 
+import bayern.kickner.kodic.db.openDatabase
 import bayern.kickner.kodic.main
+import bayern.kickner.kodic.oidc.Client
+import bayern.kickner.kodic.oidc.ClientRepository
+import bayern.kickner.kodic.security.sha256Hex
 import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
 import java.net.InetSocketAddress
@@ -21,13 +25,14 @@ private const val KODIC = "http://localhost:18080"
 private const val DEMO = "http://localhost:18081"
 
 /**
- * Local development (`./gradlew devRun`): writes `build/dev/config.json` once, starts a tiny demo app on
- * [DEMO] and Kodic on [KODIC]. The demo app signs in with PKCE and shows the claims it got. Never part of the JAR.
+ * Local development (`./gradlew devRun`): writes `build/dev/config.json` once, adds two demo apps to the database,
+ * starts a tiny demo app on [DEMO] and Kodic on [KODIC]. The demo app signs in with PKCE and shows the claims it got. Never part of the JAR.
  */
 fun main() {
     val directory = Path.of("build/dev")
     Files.createDirectories(directory)
     val config = directory.resolve("config.json")
+    val data = directory.resolve("data").toAbsolutePath()
     if (Files.exists(config).not()) {
         Files.writeString(
             config,
@@ -35,19 +40,27 @@ fun main() {
             {
               "issuer": "$KODIC",
               "port": 18080,
-              "dataDir": "${directory.resolve("data").toAbsolutePath()}",
-              "clients": [
-                { "id": "demo", "name": "Demo App", "redirectUris": ["$DEMO/callback"], "postLogoutRedirectUris": ["$DEMO/"] },
-                { "id": "family-only", "name": "Family Photos", "secret": "dev-secret-dev-secret-dev-secret-123", "pkce": false,
-                  "allowedGroups": ["family"], "redirectUris": ["$DEMO/callback"] }
-              ]
+              "dataDir": "$data"
             }
             """.trimIndent()
         )
     }
+    seedApps(data)
     DemoApp().start()
     println("Demo app on $DEMO, Kodic on $KODIC. The setup link for the first admin is in the log below.")
     main(arrayOf("config=$config"))
+}
+
+/** Adds the demo app (public, PKCE) and a family-only app once, so a fresh dev setup can sign in right away. */
+private fun seedApps(data: Path) {
+    Files.createDirectories(data)
+    val clients = ClientRepository(openDatabase(data.resolve("kodic.db")))
+    if (clients.find("demo") == null) {
+        clients.insert(Client("demo", "Demo App", null, redirectUris = listOf("$DEMO/callback"), postLogoutRedirectUris = listOf("$DEMO/")))
+    }
+    if (clients.find("family-only") == null) {
+        clients.insert(Client("family-only", "Family Photos", sha256Hex("dev-secret-dev-secret-dev-secret-123"), pkce = false, allowedGroups = listOf("family"), redirectUris = listOf("$DEMO/callback")))
+    }
 }
 
 /** A minimal OpenID Connect client: authorization code with PKCE, shows the ID token claims. */

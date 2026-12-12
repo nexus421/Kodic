@@ -1,5 +1,5 @@
-// The only script of Kodic. Passkey ceremonies for buttons with data-webauthn="login" or "register", and copy
-// buttons. The look follows one state: dispatch() changes data-state on the scene, render() only updates texts,
+// The only script of Kodic. Passkey ceremonies for buttons with data-webauthn="login" or "register", the passkey
+// confirmation of forms with data-confirm="passkey" (app changes in the admin area), and copy buttons. The look follows one state: dispatch() changes data-state on the scene, render() only updates texts,
 // everything visible hangs on that attribute in kodic.css. No library, no build step, no innerHTML.
 "use strict";
 
@@ -83,13 +83,17 @@ function assertionJson(credential) {
     return result;
 }
 
-async function login(button) {
-    const start = await postJson(button.dataset.start, {});
+async function assertion(startUrl, finishUrl, extra) {
+    const start = await postJson(startUrl, {});
     const options = start.publicKey;
     options.challenge = base64UrlToBuffer(options.challenge);
     (options.allowCredentials || []).forEach((descriptor) => { descriptor.id = base64UrlToBuffer(descriptor.id); });
     const credential = await navigator.credentials.get({ publicKey: options });
-    return postJson(button.dataset.finish, { ceremonyId: start.ceremonyId, return: button.dataset.return, credential: assertionJson(credential) });
+    return postJson(finishUrl, Object.assign({ ceremonyId: start.ceremonyId, credential: assertionJson(credential) }, extra));
+}
+
+function login(button) {
+    return assertion(button.dataset.start, button.dataset.finish, { return: button.dataset.return });
 }
 
 async function register(button) {
@@ -130,6 +134,27 @@ async function run(button) {
     }
 }
 
+// Forms with data-confirm="passkey": the admin confirms with a passkey first, the one-time confirmation goes into
+// the hidden field, then the form is sent normally. form.submit() does not fire "submit" again.
+async function confirmAndSubmit(form, event) {
+    event.preventDefault();
+    if (form.dataset.busy === "true") return;
+    const line = form.querySelector("[data-message]");
+    const show = (text, kind) => { if (line) { line.textContent = text; line.className = "message" + (kind ? " " + kind : ""); } };
+    if (!window.PublicKeyCredential) return show("This browser does not support passkeys.", "error");
+    form.dataset.busy = "true";
+    show("Confirm with your passkey on your device.");
+    try {
+        const result = await assertion("/admin/confirm/start", "/admin/confirm/finish", {});
+        form.querySelector("input[name=confirmation]").value = result.confirmation;
+        show("Confirmed. One moment…", "ok");
+        form.submit();
+    } catch (error) {
+        show(describe(error), "error");
+        delete form.dataset.busy;
+    }
+}
+
 function copy(button) {
     const field = document.getElementById(button.dataset.copy);
     if (!field) return;
@@ -147,6 +172,7 @@ function copy(button) {
 document.addEventListener("DOMContentLoaded", () => {
     render();
     document.querySelectorAll("[data-copy]").forEach((button) => button.addEventListener("click", () => copy(button)));
+    document.querySelectorAll("form[data-confirm=passkey]").forEach((form) => form.addEventListener("submit", (event) => confirmAndSubmit(form, event)));
     const buttons = document.querySelectorAll("[data-webauthn]");
     if (buttons.length === 0) return;
     if (!window.PublicKeyCredential) {

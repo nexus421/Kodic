@@ -17,6 +17,7 @@ import kotlinx.html.body
 import kotlinx.html.button
 import kotlinx.html.div
 import kotlinx.html.footer
+import kotlinx.html.fieldSet
 import kotlinx.html.form
 import kotlinx.html.h1
 import kotlinx.html.h2
@@ -24,6 +25,7 @@ import kotlinx.html.head
 import kotlinx.html.header
 import kotlinx.html.input
 import kotlinx.html.label
+import kotlinx.html.legend
 import kotlinx.html.link
 import kotlinx.html.main
 import kotlinx.html.meta
@@ -46,7 +48,12 @@ private val notices = mapOf(
     "user-disabled" to "User disabled. All sessions of the user were ended.",
     "user-enabled" to "User enabled.",
     "user-deleted" to "User deleted.",
-    "invite-revoked" to "Invite revoked."
+    "admin-granted" to "The user is an admin now.",
+    "admin-revoked" to "The user is no admin any more.",
+    "invite-revoked" to "Invite revoked.",
+    "app-updated" to "App saved.",
+    "app-deleted" to "App deleted. Nobody can sign in to it with Kodic any more.",
+    "app-not-found" to "App not found."
 )
 
 /** Text for a notice code, `null` for unknown codes. */
@@ -269,6 +276,30 @@ fun FlowContent.checkbox(name: String, caption: String, checked: Boolean = false
     }
 }
 
+/**
+ * Group choice as checkboxes over the [known] groups, never as free text, so a typo cannot quietly lock someone out
+ * or let someone in. With [allowNew] a single extra field creates a group that does not exist yet.
+ */
+fun FlowContent.groupPicker(known: List<String>, selected: Set<String>, caption: String, hint: String? = null, allowNew: Boolean = true) {
+    fieldSet("field picker") {
+        legend("field-label") { +caption }
+        if (known.isEmpty()) span("field-hint") { +"No groups yet." }
+        else div("picks") {
+            known.forEach { group ->
+                label("pick") {
+                    input(type = InputType.checkBox, name = "groups") {
+                        value = group
+                        checked = group in selected
+                    }
+                    span { +group }
+                }
+            }
+        }
+        if (allowNew) field("newGroup", "New group", maxLength = 40, hint = "Only to create a group that does not exist yet. a-z, 0-9, '.', '_' or '-'.")
+        if (hint != null) span("field-hint") { +hint }
+    }
+}
+
 /** The page heading in the shared style. */
 fun FlowContent.kodicH1(text: String) {
     h1("title") { +text }
@@ -297,5 +328,35 @@ fun FlowOrPhrasingContent.wordmark(animated: Boolean) {
             SvgTag("tspan", consumer, mapOf("class" to "wm-dot")).visit { +"." }
         }
         if (animated) SvgTag("text", consumer, mapOf("class" to "wm-draw", "x" to "1", "y" to "26")).visit { +"kodic." }
+    }
+}
+
+/**
+ * A form whose submit first asks for the admin's passkey. `kodic.js` gets a one-time confirmation and puts it into
+ * the hidden field, the server rejects the post without it.
+ */
+internal fun FlowContent.confirmedForm(action: String, classes: String = "form", content: FlowContent.() -> Unit) {
+    form(action = action, method = FormMethod.post, classes = classes) {
+        attributes["data-confirm"] = "passkey"
+        input(type = InputType.hidden, name = "confirmation") { value = "" }
+        content()
+        p("message") { attributes["role"] = "status"; attributes["data-message"] = "" }
+    }
+}
+
+/** The submit button of a [confirmedForm] with the passkey icon and, unless [compact], a line that says so. */
+internal fun FlowContent.submitWithPasskey(text: String, primary: Boolean = true, danger: Boolean = false, compact: Boolean = false) {
+    val classes = when {
+        danger -> "button danger"
+        primary -> "button primary"
+        else -> "button"
+    }
+    if (compact) {
+        button(type = ButtonType.submit, classes = classes) { icon(Icon.PASSKEY); +text }
+        return
+    }
+    div("submit-row") {
+        button(type = ButtonType.submit, classes = classes) { icon(Icon.PASSKEY); +text }
+        span("muted small") { +"You confirm with your passkey." }
     }
 }

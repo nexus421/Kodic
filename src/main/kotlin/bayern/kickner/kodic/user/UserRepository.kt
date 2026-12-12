@@ -20,6 +20,9 @@ private val usernamePattern = "[a-z0-9._-]{2,32}".toRegex()
 /** Group names: lowercase, short, no spaces (they are stored separated by spaces). */
 private val groupPattern = "[a-z0-9._-]{1,40}".toRegex()
 
+/** True when [name] is a valid group name. */
+fun isValidGroup(name: String): Boolean = name.matches(groupPattern)
+
 /** More groups per user make no sense for a small installation and would bloat every token. */
 const val MAX_GROUPS = 20
 
@@ -70,6 +73,7 @@ sealed class UserError(val message: String) {
     data object InvalidGroup : UserError("Group names are 1 to 40 characters: a-z, 0-9, '.', '_' or '-', at most $MAX_GROUPS groups.")
     data object LastAdmin : UserError("The last active admin cannot be disabled, demoted or deleted.")
     data object SelfAction : UserError("You cannot disable or delete your own account.")
+    data object SelfRole : UserError("You cannot change your own role. Another admin can.")
     data object NotFound : UserError("User not found.")
 }
 
@@ -152,6 +156,20 @@ class UserRepository(private val db: Database, private val clock: () -> Long = S
 
         Users.update({ Users.id eq id }) { it[Users.disabled] = disabled }
         ResultOf2.Success(existing.copy(disabled = disabled))
+    }
+
+    /**
+     * Makes [id] an admin or a user. An admin cannot change his own role, and the last active admin stays. Changing
+     * to the role the user already has succeeds without a write.
+     */
+    fun setAdmin(id: String, isAdmin: Boolean, actingUserId: String): ResultOf2<User, UserError> = transaction(db) {
+        val existing = findById(id) ?: return@transaction ResultOf2.Failure(UserError.NotFound)
+        if (id == actingUserId) return@transaction ResultOf2.Failure(UserError.SelfRole)
+        if (existing.isAdmin == isAdmin) return@transaction ResultOf2.Success(existing)
+        if (isAdmin.not() && existing.isActiveAdmin() && countActiveAdmins() <= 1) return@transaction ResultOf2.Failure(UserError.LastAdmin)
+
+        Users.update({ Users.id eq id }) { it[Users.isAdmin] = isAdmin }
+        ResultOf2.Success(existing.copy(isAdmin = isAdmin))
     }
 
     /** Deletes [id] with all passkeys, sessions, codes and tokens (foreign key cascade). */

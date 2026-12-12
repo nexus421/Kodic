@@ -8,7 +8,7 @@ phone creates the passkey, then you are signed in. A restart without users repla
 
 ## Signing in
 
-An app sends you to Kodic, the page says which app ("Sign in to Grafana"). Tap the button, confirm with your
+An app sends you to Kodic, the page says which app ("Sign in to Dirl"). Tap the button, confirm with your
 fingerprint, face or device PIN, and you are back in the app. While your Kodic session lasts (12 hours by default)
 other apps sign you in without asking. A passkey works from the same device, from a synced password manager
 (iCloud, Google, Bitwarden ...) or from a phone nearby.
@@ -31,16 +31,41 @@ The pencil in the user list opens a user: display name, mail, "Email is verified
 a passkey link for a lost or new device, disable the account (ends all sessions at once, apps get no new tokens) or
 delete it. You cannot disable or delete yourself, and the last active admin stays.
 
+**Make admin** gives the user the same rights as you, **Remove admin role** takes them back. Both ask for your
+passkey. You cannot change your own role, another admin can, and the last active admin keeps it.
+
 ## Groups
 
-Groups are plain names like `family` or `grafana-admins`, separated by commas or spaces. Apps get them as `groups`
-claim with the scope `groups`. In the config a client can be limited to groups with `allowedGroups`, everybody else
-is sent back to the app with `access_denied`.
+Groups are plain names like `family` or `dirl-admins`. In the user forms existing groups are ticked, a group that
+does not exist yet is created with the field "New group". Apps get them as `groups` claim with the scope `groups`.
+An app can be limited to groups, everybody else is sent back to the app with `access_denied`. A group exists as long
+as a user, an open invite or an app has it, there is no separate list to clean up. The admin role is no group: a
+group called `admin` only means something to the apps that read it.
 
 ## Apps
 
-**Admin › Apps** lists the clients from the config with their type, PKCE setting, allowed groups and redirect URIs.
-Apps are changed only in `config.json`, a restart applies them.
+**Admin › Apps** lists every app with where it runs, who may sign in and the last sign-in. **Add app** asks four
+questions:
+
+1. The name, shown on the sign-in page ("Sign in to Dirl").
+2. Where it runs. "On its own server" (Dirl and most self-hosted apps) gets a client secret. "Only in the browser
+   or on a phone" gets none and always needs PKCE.
+3. The redirect URI, which the app names in its OIDC settings, for Dirl `https://dirl.example.com/auth/callback`.
+   Optionally the address after sign-out.
+4. Who may sign in: everyone, or only members of groups ticked from the existing ones.
+
+Every change to an app (add, save, new secret, delete) asks for your passkey once more. A stolen session alone
+cannot add an app or bend its redirect URI.
+
+After adding, Kodic shows everything the app needs, each value with a copy button: client ID, the secret, issuer,
+discovery URL, the single endpoints, scopes and claims. **The secret is shown only on this page**, Kodic keeps just a
+fingerprint. "Done" works once you ticked that you stored it. A lost secret is replaced with **Create new secret**
+on the page of the app, the old one stops working at once.
+
+The page of an app changes name, redirect URIs and groups, shows the connection values again (without secret) and
+deletes the app. Deleting ends its open codes and access tokens. Under "Advanced" PKCE can be switched off for an
+old app with its own server that cannot do PKCE. Leave it on otherwise: if the app sends PKCE anyway, the page says
+so.
 
 ## Activity
 

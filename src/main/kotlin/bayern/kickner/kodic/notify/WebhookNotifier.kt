@@ -57,6 +57,11 @@ sealed class KodicEvent(val subject: String, val body: String) {
     class UserCreated(username: String) : KodicEvent("User created", "The account '$username' was created with its first passkey.")
     class UserDeleted(username: String, by: String) : KodicEvent("User deleted", "The account '$username' was deleted by '$by'.")
     class UserDisabled(username: String, by: String) : KodicEvent("User disabled", "The account '$username' was disabled by '$by'.")
+    class AdminRoleChanged(username: String, isAdmin: Boolean, by: String) :
+        KodicEvent(
+            if (isAdmin) "Admin role granted" else "Admin role removed",
+            if (isAdmin) "'$by' made '$username' an admin." else "'$by' removed the admin role from '$username'."
+        )
     class PasskeyAdded(username: String, label: String) : KodicEvent("Passkey added", "A passkey '$label' was added to the account '$username'.")
     class PasskeyRemoved(username: String, label: String) : KodicEvent("Passkey removed", "The passkey '$label' was removed from the account '$username'.")
     class AddPasskeyLinkCreated(username: String, by: String) :
@@ -68,6 +73,12 @@ sealed class KodicEvent(val subject: String, val body: String) {
     class SigningKeyCreated : KodicEvent("New signing key", "Kodic created its first signing key.")
     class SigningKeyRotated(kid: String, activeFrom: Long) :
         KodicEvent("Signing key rotated", "A new signing key '$kid' was created. It signs from ${formatTimestamp(activeFrom)} on.")
+    class AppCreated(name: String, by: String, redirectUris: List<String>) :
+        KodicEvent("App added", "'$by' added the app '$name' with the redirect URI(s) ${redirectUris.joinToString()}.")
+    class AppChanged(name: String, by: String, redirectUris: List<String>) :
+        KodicEvent("App changed", "'$by' changed the app '$name'. Redirect URI(s) now: ${redirectUris.joinToString()}.")
+    class AppSecretRenewed(name: String, by: String) : KodicEvent("App secret renewed", "'$by' created a new client secret for the app '$name'.")
+    class AppDeleted(name: String, by: String) : KodicEvent("App deleted", "'$by' deleted the app '$name'.")
     class AdminSetupLinkCreated : KodicEvent("Setup link created", "Kodic has no users and wrote a setup link for the first admin to its log.")
 }
 

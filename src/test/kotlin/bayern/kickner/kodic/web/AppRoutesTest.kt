@@ -7,6 +7,7 @@ import bayern.kickner.kodic.createTestUser
 import bayern.kickner.kodic.familyClient
 import bayern.kickner.kodic.fakeRegistration
 import bayern.kickner.kodic.legacyClient
+import bayern.kickner.kodic.testClients
 import bayern.kickner.kodic.testServices
 import bayern.kickner.kodic.user.User
 import io.ktor.client.HttpClient
@@ -108,7 +109,7 @@ class AppRoutesTest {
     @Test
     fun `admin pages are only for admins`(): Unit = testApplication {
         val client = http()
-        listOf("/admin", "/admin/apps", "/admin/activity", "/admin/users/${alice.id}").forEach {
+        listOf("/admin", "/admin/apps", "/admin/apps/new", "/admin/apps/app", "/admin/activity", "/admin/users/${alice.id}").forEach {
             assertEquals(HttpStatusCode.Forbidden, client.page(it, alice).status, it)
             assertEquals(HttpStatusCode.OK, client.page(it, admin).status, it)
         }
@@ -118,15 +119,15 @@ class AppRoutesTest {
     @Test
     fun `an invite shows its link once and appears in the list`(): Unit = testApplication {
         val client = http()
-        val response = client.post("/admin/invites", admin, "username" to "Tom", "displayName" to "Tom", "email" to "tom@example.com", "emailVerified" to "true", "groups" to "family, Grafana-Admins")
+        val response = client.post("/admin/invites", admin, "username" to "Tom", "displayName" to "Tom", "email" to "tom@example.com", "emailVerified" to "true", "groups" to "family", "newGroup" to "Dirl-Admins")
         val body = response.bodyAsText()
         assertEquals(HttpStatusCode.OK, response.status)
         assertContains(body, "http://localhost:8090/invite/")
         assertContains(body, "data-copy=\"link\"")
-        assertContains(body, "family, grafana-admins")
+        assertContains(body, "dirl-admins, family")
 
         val invite = services.invites.openInvites().single()
-        assertEquals(setOf("family", "grafana-admins"), invite.profile.groups)
+        assertEquals(setOf("family", "dirl-admins"), invite.profile.groups)
         assertTrue(invite.profile.emailVerified)
         assertContains(client.page("/admin", admin).bodyAsText(), "Invited")
         assertEquals(AuditAction.USER_INVITED, services.audit.query().entries.first().action)
@@ -152,7 +153,7 @@ class AppRoutesTest {
         assertTrue(updated.emailVerified)
         assertEquals(setOf("family"), updated.groups)
 
-        val bad = client.post("/admin/users/${alice.id}", admin, "displayName" to "Alice", "groups" to "Bad Group!")
+        val bad = client.post("/admin/users/${alice.id}", admin, "displayName" to "Alice", "newGroup" to "Bad!Group")
         assertEquals(HttpStatusCode.BadRequest, bad.status)
         assertContains(bad.bodyAsText(), "Group names are")
     }
@@ -187,13 +188,12 @@ class AppRoutesTest {
     }
 
     @Test
-    fun `the apps page suggests PKCE for a client that sends it`(): Unit = testApplication {
+    fun `the app page suggests PKCE for a client that sends it`(): Unit = testApplication {
         val client = http()
-        assertFalse(client.page("/admin/apps", admin).bodyAsText().contains("This app sends PKCE"))
+        assertFalse(client.page("/admin/apps/${legacyClient.id}", admin).bodyAsText().contains("This app sends PKCE"))
         client.get("/authorize?response_type=code&client_id=${legacyClient.id}&redirect_uri=${URLEncoder.encode(legacyClient.redirectUris.single(), Charsets.UTF_8)}&scope=openid&code_challenge=$TEST_CHALLENGE&code_challenge_method=S256")
-        val body = client.page("/admin/apps", admin).bodyAsText()
-        assertContains(body, "This app sends PKCE")
-        assertContains(body, "everyone")
+        assertContains(client.page("/admin/apps/${legacyClient.id}", admin).bodyAsText(), "This app sends PKCE")
+        assertContains(client.page("/admin/apps", admin).bodyAsText(), "everyone")
     }
 
     @Test
@@ -236,10 +236,9 @@ class AppRoutesTest {
 
     @Test
     fun `the logout page allows only the registered target of the app as form target`(): Unit = testApplication {
-        val config = services.config.copy(clients = services.config.clients.map {
+        val local = testServices(clock, clients = testClients.map {
             if (it.id == "app") it.copy(postLogoutRedirectUris = listOf("https://app.example.com/bye")) else it
         })
-        val local = testServices(clock, config)
         application { kodic(local) }
         val allowed = client.get("/logout?client_id=app&post_logout_redirect_uri=${URLEncoder.encode("https://app.example.com/bye", Charsets.UTF_8)}")
         assertContains(allowed.headers["Content-Security-Policy"].orEmpty(), "form-action 'self' https://app.example.com;")

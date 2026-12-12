@@ -15,10 +15,6 @@ class ConfigLoaderTest {
     private val valid = """
         {
           "issuer": "https://auth.example.com",
-          "clients": [
-            { "id": "grafana", "name": "Grafana", "secret": "0123456789abcdef0123456789abcdef", "redirectUris": ["https://grafana.example.com/login/generic_oauth"] },
-            { "id": "immich-app", "name": "Immich App", "redirectUris": ["app.immich:///oauth-callback"] }
-          ],
           "webhook": { "url": "https://knot.example.com/hook", "apiKey": "key" }
         }
     """.trimIndent()
@@ -27,7 +23,7 @@ class ConfigLoaderTest {
     fun `a valid config is accepted`() {
         val result = parseConfig(valid, "test")
         assertIs<ResultOf2.Success<AppConfig>>(result)
-        assertTrue(result.value.clients.last().isPublic)
+        assertEquals("https://knot.example.com/hook", result.value.webhook?.url)
     }
 
     @Test
@@ -35,10 +31,8 @@ class ConfigLoaderTest {
         val text = """
             {
               "issuer": "http://auth.example.com/",
-              "clients": [
-                { "id": "a", "name": "A", "secret": "short-secret-value", "redirectUris": ["http://app.example.com/cb"] },
-                { "id": "a", "name": "B", "redirectUris": [] }
-              ]
+              "port": 0,
+              "webhook": { "url": "ftp://knot.example.com", "apiKey": "secret-api-key-value" }
             }
         """.trimIndent()
         val result = parseConfig(text, "test")
@@ -46,11 +40,9 @@ class ConfigLoaderTest {
         val message = result.value
         assertContains(message, "issuer must use https")
         assertContains(message, "issuer must not have a path")
-        assertContains(message, "secret must be at least 32")
-        assertContains(message, "must use https (http is only allowed for localhost)")
-        assertContains(message, "redirectUris must not be empty")
-        assertContains(message, "client id 'a' is not unique")
-        assertFalse(message.contains("short-secret-value"))
+        assertContains(message, "port must be between")
+        assertContains(message, "webhook.url must be an http or https URL")
+        assertFalse(message.contains("secret-api-key-value"))
     }
 
     @Test
@@ -64,14 +56,6 @@ class ConfigLoaderTest {
         val result = parseConfig("""{ "issuer": "http://localhost:8090" }""", "test")
         assertIs<ResultOf2.Success<AppConfig>>(result)
         assertTrue(result.value.rpId == "localhost")
-    }
-
-    @Test
-    fun `a redirect URI with fragment is rejected`() {
-        val text = """{ "issuer": "https://a.example.com", "clients": [ { "id": "x", "name": "X", "redirectUris": ["https://x.example.com/cb#frag"] } ] }"""
-        val result = parseConfig(text, "test")
-        assertIs<ResultOf2.Failure<String>>(result)
-        assertContains(result.value, "must not contain a fragment")
     }
 
     @Test
@@ -106,17 +90,5 @@ class ConfigLoaderTest {
     @Test
     fun `the example config is valid`() {
         assertIs<ResultOf2.Success<AppConfig>>(loadConfig("config.example.json"))
-    }
-
-    @Test
-    fun `pkce can only be switched off for a client with secret, groups must be valid`() {
-        val text = """{ "issuer": "https://auth.example.com", "clients": [
-            { "id": "a", "name": "A", "pkce": false, "redirectUris": ["https://a.example.com/cb"] },
-            { "id": "b", "name": "B", "secret": "0123456789abcdef0123456789abcdef", "pkce": false, "allowedGroups": ["family", "Bad Group"], "redirectUris": ["https://b.example.com/cb"] }
-        ] }"""
-        val message = (parseConfig(text, "test") as ResultOf2.Failure).value
-        assertContains(message, "clients[0] ('a'): pkce can only be switched off for a client with secret")
-        assertContains(message, "allowed group 'Bad Group'")
-        assertFalse(message.contains("clients[1] ('b'): pkce"))
     }
 }

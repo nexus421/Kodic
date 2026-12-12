@@ -16,7 +16,7 @@ import bayern.kickner.kodic.notify.webhookDefaults
 import bayern.kickner.kodic.oidc.AccessTokenRepository
 import bayern.kickner.kodic.oidc.AuthorizationService
 import bayern.kickner.kodic.oidc.ClientHintRepository
-import bayern.kickner.kodic.oidc.ClientRegistry
+import bayern.kickner.kodic.oidc.ClientRepository
 import bayern.kickner.kodic.oidc.CodeRepository
 import bayern.kickner.kodic.oidc.IdTokenFactory
 import bayern.kickner.kodic.oidc.KeyChange
@@ -238,7 +238,7 @@ fun createServices(
     val relyingParty = createRelyingParty(config, KodicCredentialRepository(db))
     val passkeyService = PasskeyService(relyingParty, passkeys, users)
     val sessions = SessionService(db, config.sessionLifetime, clock, random)
-    val clients = ClientRegistry(config.clients)
+    val clients = ClientRepository(db, clock, random)
     val hints = ClientHintRepository(db, clock)
     val codes = CodeRepository(db, clock = clock, random = random)
     val accessTokens = AccessTokenRepository(db, config.accessTokenLifetime, clock, random)
@@ -275,7 +275,7 @@ fun createServices(
 private fun announceStart(services: Services) {
     val config = services.config
     staticLog(KLogger.Level.INFO, TAG) {
-        "Kodic $appVersion on ${config.host}:${config.port} for ${config.issuer} (passkey RP ID '${config.rpId}') with ${config.clients.size} client(s)"
+        "Kodic $appVersion on ${config.host}:${config.port} for ${config.issuer} (passkey RP ID '${config.rpId}') with ${services.clients.all().size} app(s)"
     }
     if (config.trustForwardedHeaders && isLoopback(config.host).not()) {
         staticLog(KLogger.Level.WARN, TAG) {

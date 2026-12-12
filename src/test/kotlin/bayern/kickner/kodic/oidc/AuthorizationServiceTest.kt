@@ -7,6 +7,7 @@ import bayern.kickner.kodic.familyClient
 import bayern.kickner.kodic.legacyClient
 import bayern.kickner.kodic.createTestUser
 import bayern.kickner.kodic.publicClient
+import bayern.kickner.kodic.seed
 import bayern.kickner.kodic.session.ActiveSession
 import bayern.kickner.kodic.tempDatabase
 import bayern.kickner.kodic.user.UserRepository
@@ -26,7 +27,7 @@ class AuthorizationServiceTest {
     private val hints = ClientHintRepository(db, clock.function)
     private val service = AuthorizationService(
         "https://auth.example.com",
-        ClientRegistry(listOf(confidentialClient, publicClient, legacyClient, familyClient)),
+        ClientRepository(db, clock.function).seed(),
         CodeRepository(db, clock = clock.function),
         hints,
         clock.function

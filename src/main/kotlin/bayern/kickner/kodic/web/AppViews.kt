@@ -3,7 +3,6 @@ package bayern.kickner.kodic.web
 import bayern.kickner.kodic.audit.AuditCategory
 import bayern.kickner.kodic.audit.AuditEntry
 import bayern.kickner.kodic.audit.AuditPage
-import bayern.kickner.kodic.config.ClientConfig
 import bayern.kickner.kodic.passkey.MAX_LABEL_LENGTH
 import bayern.kickner.kodic.passkey.Passkey
 import bayern.kickner.kodic.user.OpenInvite
@@ -198,11 +197,12 @@ data class AdminUsersState(
     val passkeyCounts: Map<String, Int>,
     val lastUse: Map<String, Long>,
     val invites: List<OpenInvite>,
+    val knownGroups: List<String>,
     val now: Long
 )
 
 /** Tabs of the admin area. */
-private fun FlowContent.adminTabs(active: String) {
+internal fun FlowContent.adminTabs(active: String) {
     div("tabs") {
         attributes["role"] = "tablist"
         listOf(Triple("users", "/admin", "Users" to Icon.GROUP), Triple("apps", "/admin/apps", "Apps" to Icon.APPS)).forEach { (key, href, label) ->
@@ -305,7 +305,7 @@ fun FlowContent.adminUsersView(state: AdminUsersState) {
                 field("displayName", "Display name", required = true, maxLength = 100)
                 field("email", "Email (optional)", type = InputType.email, maxLength = 254)
                 checkbox("emailVerified", "Email is verified", hint = "Apps may trust this address. Only tick it if you know it is right.")
-                field("groups", "Groups (optional)", maxLength = 400, placeholder = "e.g. family, grafana-admins")
+                groupPicker(state.knownGroups, emptySet(), "Groups (optional)")
                 checkbox("isAdmin", "Administrator")
                 button(type = ButtonType.submit, classes = "button primary") { icon(Icon.LINK); +"Create invite link" }
             }
@@ -314,7 +314,7 @@ fun FlowContent.adminUsersView(state: AdminUsersState) {
 }
 
 /** The edit page of one user. */
-data class UserEditState(val viewer: User, val user: User, val passkeys: List<Passkey>, val now: Long)
+data class UserEditState(val viewer: User, val user: User, val passkeys: List<Passkey>, val knownGroups: List<String>, val now: Long)
 
 /** Profile form, passkeys and actions for one user. */
 fun FlowContent.userEditView(state: UserEditState) {
@@ -329,7 +329,7 @@ fun FlowContent.userEditView(state: UserEditState) {
                 field("displayName", "Display name", user.displayName, required = true, maxLength = 100)
                 field("email", "Email", user.email.orEmpty(), type = InputType.email, maxLength = 254)
                 checkbox("emailVerified", "Email is verified", user.emailVerified, hint = "Sent to apps as email_verified.")
-                field("groups", "Groups", user.groups.sorted().joinToString(", "), maxLength = 400, hint = "Separated by commas or spaces. Sent as groups claim.")
+                groupPicker(state.knownGroups, user.groups, "Groups", hint = "Sent to apps as groups claim. Apps can be limited to groups.")
                 button(type = ButtonType.submit, classes = "button primary") { +"Save" }
             }
         }
@@ -341,6 +341,16 @@ fun FlowContent.userEditView(state: UserEditState) {
                         button(type = ButtonType.submit, classes = "button") { icon(Icon.LINK); +"Create" }
                     }
                     if (self.not()) {
+                        confirmedForm("/admin/users/${user.id}/role", classes = "action") {
+                            input(type = InputType.hidden, name = "role") { value = if (user.isAdmin) "user" else "admin" }
+                            div {
+                                p("row-title") { +(if (user.isAdmin) "Admin" else "Admin role") }
+                                p("muted small") {
+                                    +(if (user.isAdmin) "Manages Kodic just like you." else "Lets the user manage Kodic just like you.")
+                                }
+                            }
+                            submitWithPasskey(if (user.isAdmin) "Remove admin role" else "Make admin", primary = false, compact = true)
+                        }
                         val (path, text, iconName) = if (user.disabled) Triple("enable", "Enable", Icon.CHECK) else Triple("disable", "Disable", Icon.BLOCK)
                         form(action = "/admin/users/${user.id}/$path", method = FormMethod.post, classes = "action") {
                             div {
@@ -356,7 +366,7 @@ fun FlowContent.userEditView(state: UserEditState) {
                                 button(type = ButtonType.submit, classes = "button danger") { +"Delete ${user.username} for good" }
                             }
                         }
-                    } else p("muted small") { +"You cannot disable or delete your own account." }
+                    } else p("muted small") { +"You cannot disable or delete your own account or change your own role. Another admin can." }
                 }
             }
             card("Passkeys") {
@@ -393,42 +403,6 @@ fun FlowContent.linkView(state: LinkState) {
         ul("facts") {
             state.details.forEach { (key, value) -> li { span("muted") { +key }; span { +value } } }
         }
-    }
-}
-
-/** The configured apps, read only. */
-data class AppsState(val viewer: User, val clients: List<ClientConfig>, val sendingPkce: Set<String>)
-
-/** Clients from the config with PKCE state and the hint when a client could do PKCE. */
-fun FlowContent.appsView(state: AppsState) {
-    pageTitle("Apps", "Configured in config.json. Changes need a restart.")
-    adminTabs("apps")
-    card(classes = "card table-card") {
-        table("table") {
-            thead { tr { listOf("App", "Client ID", "Type", "PKCE", "Allowed groups", "Redirect URIs").forEach { th { attributes["scope"] = "col"; +it } } } }
-            tbody {
-                state.clients.forEach { client ->
-                    tr {
-                        td { attributes["data-label"] = "App"; p("row-title") { +client.name } }
-                        td { attributes["data-label"] = "Client ID"; code { +client.id } }
-                        td { attributes["data-label"] = "Type"; +(if (client.isPublic) "public" else "confidential") }
-                        td {
-                            attributes["data-label"] = "PKCE"
-                            if (client.pkce) badge("required", BadgeKind.OK) else {
-                                badge("optional", BadgeKind.MUTED)
-                                if (client.id in state.sendingPkce) div("hint") { icon(Icon.INFO_FILLED, 16); span { +"This app sends PKCE. Set \"pkce\": true." } }
-                            }
-                        }
-                        td {
-                            attributes["data-label"] = "Allowed groups"
-                            if (client.allowedGroups.isEmpty()) span("muted") { +"everyone" } else div("chips") { client.allowedGroups.forEach { chip(it) } }
-                        }
-                        td { attributes["data-label"] = "Redirect URIs"; client.redirectUris.forEach { div { code { +it } } } }
-                    }
-                }
-            }
-        }
-        if (state.clients.isEmpty()) p("muted") { +"No apps yet. Add them to clients in config.json." }
     }
 }
 

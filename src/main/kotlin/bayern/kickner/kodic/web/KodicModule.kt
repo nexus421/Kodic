@@ -7,12 +7,13 @@ import bayern.kickner.kodic.notify.WebhookNotifier
 import bayern.kickner.kodic.oidc.AccessTokenRepository
 import bayern.kickner.kodic.oidc.AuthorizationService
 import bayern.kickner.kodic.oidc.ClientHintRepository
-import bayern.kickner.kodic.oidc.ClientRegistry
+import bayern.kickner.kodic.oidc.ClientRepository
 import bayern.kickner.kodic.oidc.SigningKeys
 import bayern.kickner.kodic.oidc.TokenService
 import bayern.kickner.kodic.passkey.PasskeyRepository
 import bayern.kickner.kodic.passkey.PasskeyService
 import bayern.kickner.kodic.session.ActiveSession
+import bayern.kickner.kodic.session.Confirmations
 import bayern.kickner.kodic.session.SessionService
 import bayern.kickner.kodic.user.InviteService
 import bayern.kickner.kodic.user.UserRepository
@@ -67,7 +68,7 @@ class Services(
     val passkeys: PasskeyRepository,
     val passkeyService: PasskeyService,
     val sessions: SessionService,
-    val clients: ClientRegistry,
+    val clients: ClientRepository,
     val clientHints: ClientHintRepository,
     val authorization: AuthorizationService,
     val tokens: TokenService,
@@ -77,13 +78,24 @@ class Services(
     val notifier: WebhookNotifier,
     val failedLogins: FailedLoginAggregator,
     val rateLimiter: RateLimiter,
-    val clock: () -> Long = System::currentTimeMillis
+    val clock: () -> Long = System::currentTimeMillis,
+    val confirmations: Confirmations = Confirmations(clock)
 ) {
     /** Handles the actions of the account page. */
     val accountController = AccountController(this)
 
     /** Handles the actions of the admin area. */
     val adminController = AdminController(this)
+
+    /** Handles the app management of the admin area. */
+    val appController = AppController(this)
+
+    /**
+     * Every group name in use: groups of users, of open invites and of apps. Forms offer these as a choice, so a
+     * typo cannot create a group nobody is in.
+     */
+    fun knownGroups(): List<String> =
+        (users.list().flatMap { it.groups } + invites.openInvites().flatMap { it.profile.groups } + clients.all().flatMap { it.allowedGroups }).toSortedSet().toList()
 
     /** The Kodic session of [call], `null` when not logged in. */
     fun sessionOf(call: ApplicationCall): ActiveSession? = sessions.resolve(call.sessionCookie)
@@ -135,5 +147,6 @@ fun Application.kodic(services: Services) {
         inviteRoutes(services)
         accountRoutes(services)
         adminRoutes(services)
+        appRoutes(services)
     }
 }

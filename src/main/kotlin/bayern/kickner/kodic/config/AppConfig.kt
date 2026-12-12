@@ -16,7 +16,6 @@ import kotlin.time.Duration.Companion.minutes
  * @property rpName Name the browser shows in the passkey dialog.
  * @property sessionLifetimeHours Absolute lifetime of a Kodic session, 1 to [MAX_SESSION_LIFETIME_HOURS] hours.
  * @property trustForwardedHeaders Take the client address from `X-Forwarded-For` (last entry), for logs and rate limits.
- * @property clients The relying parties. They live only here, there is no client management in the UI.
  * @property webhook Optional KNot target for notifications.
  */
 @Serializable
@@ -28,7 +27,6 @@ data class AppConfig(
     val rpName: String = "Kodic",
     val sessionLifetimeHours: Int = DEFAULT_SESSION_LIFETIME_HOURS,
     val trustForwardedHeaders: Boolean = true,
-    val clients: List<ClientConfig> = emptyList(),
     val webhook: WebhookConfig? = null
 ) {
     /** The WebAuthn relying party ID: the host of [issuer]. */
@@ -73,36 +71,6 @@ val INVITE_LIFETIME: Duration = 24.hours
 
 /** Login, invite and token attempts per minute and client address. */
 const val RATE_LIMIT_PER_MINUTE = 20
-
-/**
- * One OpenID Connect client.
- *
- * @property id The `client_id`.
- * @property name Shown on the admin page.
- * @property secret `null` makes the client public (PKCE only, e.g. a native app). Otherwise at least 32 characters,
- * sent with `client_secret_basic` or `client_secret_post`.
- * @property pkce Require PKCE (`S256`). Only a client with [secret] may switch it off, for apps that cannot do PKCE.
- * A challenge that such a client sends anyway is still checked.
- * @property allowedGroups Empty: every user may sign in. Otherwise only members of at least one of these groups.
- * @property redirectUris Compared character by character, no wildcards.
- * @property postLogoutRedirectUris Allowed targets after RP-initiated logout.
- */
-@Serializable
-data class ClientConfig(
-    val id: String,
-    val name: String,
-    val secret: String? = null,
-    val pkce: Boolean = true,
-    val allowedGroups: List<String> = emptyList(),
-    val redirectUris: List<String>,
-    val postLogoutRedirectUris: List<String> = emptyList()
-) {
-    /** True for a client without secret. */
-    val isPublic: Boolean get() = secret == null
-
-    /** True when a user with [groups] may sign in to this client. */
-    fun admits(groups: Set<String>): Boolean = allowedGroups.isEmpty() || allowedGroups.any { it in groups }
-}
 
 /**
  * KNot target for notifications.

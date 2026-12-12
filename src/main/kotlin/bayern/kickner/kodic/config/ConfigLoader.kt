@@ -5,13 +5,6 @@ import bayern.kickner.kodic.ResultOf2
 import java.io.File
 import java.net.URI
 
-/** Shorter client secrets are guessable. */
-private const val MIN_SECRET_LENGTH = 32
-
-private val clientIdPattern = "[A-Za-z0-9._-]{1,64}".toRegex()
-
-private val groupPattern = "[a-z0-9._-]{1,40}".toRegex()
-
 private val loopbackHosts = setOf("localhost", "127.0.0.1", "::1", "[::1]")
 
 /**
@@ -63,10 +56,6 @@ internal fun validate(config: AppConfig): List<String> {
     if (config.rpName.isBlank()) issues += "rpName must not be blank"
     if (config.sessionLifetimeHours !in 1..MAX_SESSION_LIFETIME_HOURS) issues += "sessionLifetimeHours must be between 1 and $MAX_SESSION_LIFETIME_HOURS"
 
-    config.clients.forEachIndexed { index, client -> issues += validateClient("clients[$index] ('${client.id}')", client) }
-    val duplicateIds = config.clients.groupBy { it.id }.filterValues { it.size > 1 }.keys
-    duplicateIds.forEach { issues += "client id '$it' is not unique" }
-
     config.webhook?.let { webhook ->
         val validUrl = runCatching { URI(webhook.url) }.getOrNull()?.scheme in setOf("http", "https")
         if (validUrl.not()) issues += "webhook.url must be an http or https URL"
@@ -89,33 +78,4 @@ private fun validateIssuer(issuer: String): List<String> {
     if (uri.rawQuery != null || uri.rawFragment != null) issues += "issuer must not have a query or fragment"
     if (uri.rawUserInfo != null) issues += "issuer must not contain user info"
     return issues
-}
-
-private fun validateClient(owner: String, client: ClientConfig): List<String> {
-    val issues = mutableListOf<String>()
-    fun report(message: String) = issues.add("$owner: $message")
-
-    if (client.id.matches(clientIdPattern).not()) report("id must be 1 to 64 characters of letters, digits, '.', '_' or '-'")
-    if (client.name.isBlank()) report("name must not be blank")
-    val secret = client.secret
-    if (secret != null && secret.length < MIN_SECRET_LENGTH) report("secret must be at least $MIN_SECRET_LENGTH characters long")
-    if (client.pkce.not() && secret == null) report("pkce can only be switched off for a client with secret")
-    client.allowedGroups.filterNot { it.matches(groupPattern) }.forEach { report("allowed group '$it' must be 1 to 40 characters of a-z, 0-9, '.', '_' or '-'") }
-    if (client.redirectUris.isEmpty()) report("redirectUris must not be empty")
-    client.redirectUris.forEach { uri -> redirectUriProblem(uri)?.let { report("redirect URI '$uri' $it") } }
-    client.postLogoutRedirectUris.forEach { uri -> redirectUriProblem(uri)?.let { report("post logout redirect URI '$uri' $it") } }
-
-    return issues
-}
-
-/**
- * Checks one redirect URI. https everywhere, http only for loopback (native apps and local development), any
- * other scheme is a custom scheme of a native app and allowed. Fragments are forbidden by RFC 6749.
- */
-private fun redirectUriProblem(value: String): String? {
-    val uri = runCatching { URI(value) }.getOrNull() ?: return "is not a valid URI"
-    val scheme = uri.scheme ?: return "must be absolute"
-    if (uri.rawFragment != null) return "must not contain a fragment"
-    if (scheme == "http" && isLoopback(uri.host ?: "").not()) return "must use https (http is only allowed for localhost)"
-    return null
 }

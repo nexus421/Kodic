@@ -30,8 +30,8 @@ sudo systemctl enable --now kodic
 journalctl -u kodic -f
 ```
 
-Keep `"dataDir": "/var/lib/kodic"` from the example, set `issuer` and your apps. The first start writes the setup
-link for the first admin to the journal.
+Keep `"dataDir": "/var/lib/kodic"` from the example and set `issuer`, see [Configuration](configuration.md). Apps
+are added in the admin area once you are signed in. The first start writes the setup link for the first admin to the journal.
 
 Exit codes: `0` success, `1` the server could not start (port taken), `64` unknown argument, `78` config,
 database, signing keys or command target rejected. The unit does not restart on 64 and 78, a restart would not help.
@@ -79,11 +79,11 @@ Everything is in `dataDir`:
 
 | File | What | How |
 |---|---|---|
-| `kodic.db` | Users, passkeys, invites, sessions | `sqlite3 /var/lib/kodic/kodic.db ".backup /backup/kodic.db"` (consistent while Kodic runs) |
+| `kodic.db` | Users, passkeys, invites, sessions, apps | `sqlite3 /var/lib/kodic/kodic.db ".backup /backup/kodic.db"` (consistent while Kodic runs) |
 | `signing-keys.json` | Signing keys (private) | Copy, keep the copy as private as the original |
 | `audit/` | Audit log, one file per month | Copy |
 
-The config with client secrets lives in `/etc/kodic`. Without `signing-keys.json` a restored Kodic creates a new key,
+The config lives in `/etc/kodic`, client secrets exist only as hashes in `kodic.db`. Without `signing-keys.json` a restored Kodic creates a new key,
 apps then reject the tokens they still hold and sign in again. Keys rotate every 90 days, so an old backup does not
 stay a risk forever.
 

@@ -1,6 +1,5 @@
 package bayern.kickner.kodic.oidc
 
-import bayern.kickner.kodic.config.ClientConfig
 import bayern.kickner.kodic.session.ActiveSession
 import bayern.kickner.kodic.user.User
 import java.net.URLEncoder
@@ -21,7 +20,7 @@ private val identifyingParameters = setOf("client_id", "redirect_uri")
  * @property maxAgeSeconds `max_age`, `null` when absent.
  */
 data class AuthorizeRequest(
-    val client: ClientConfig,
+    val client: Client,
     val redirectUri: String,
     val scopes: Set<String>,
     val state: String?,
@@ -61,7 +60,7 @@ sealed interface AuthorizeDecision {
 /** Checks authorization requests and issues codes. Stateless apart from the codes. */
 class AuthorizationService(
     private val issuer: String,
-    private val clients: ClientRegistry,
+    private val clients: ClientRepository,
     private val codes: CodeRepository,
     private val hints: ClientHintRepository,
     private val clock: () -> Long = System::currentTimeMillis
@@ -152,6 +151,7 @@ class AuthorizationService(
             codeChallenge = request.codeChallenge,
             authTime = usableSession.authTime
         )
+        clients.recordSignIn(request.client.id)
         val parameters = listOf("code" to code, "state" to request.state, "iss" to issuer)
         return AuthorizeDecision.Issued(appendQuery(request.redirectUri, parameters), usableSession.user)
     }

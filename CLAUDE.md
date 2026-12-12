@@ -65,7 +65,7 @@ The fat JAR is `build/libs/kodic.jar`. After changing dependencies or the Shadow
 `session`, `oidc`, `audit`, `notify`, `maintenance`, `web`, see docs/development.md.
 
 Pages follow MVI without a framework: one POST per action, the route builds an intent (`AdminIntent`,
-`AccountIntent`), a controller's `handle()` does the work and returns an `Outcome`, then Post/Redirect/Get and a view
+`AccountIntent`, `AppIntent`), a controller's `handle()` does the work and returns an `Outcome`, then Post/Redirect/Get and a view
 function that renders a state object and decides nothing. `kodic.js` sets `data-state` on the scene, CSS draws it.
 
 Security invariants, keep them when adding code:
@@ -74,10 +74,12 @@ Security invariants, keep them when adding code:
   checks the role. Keep `Referrer-Policy: same-origin`, `no-referrer` makes browsers send `Origin: null`.
 - Never `unsafe {}` or raw HTML in kotlinx.html, never `innerHTML` in JavaScript, no inline scripts (CSP).
   Notices after a redirect go through the fixed `?notice=` keys in `web/Layout.kt`, never text in the URL.
-- Tokens, codes, sessions and invites are stored only as SHA-256 hashes. Never log or audit tokens, codes, links or
+- Tokens, codes, sessions, invites and client secrets are stored only as SHA-256 hashes. Never log or audit tokens, codes, links or
   secrets. Audit entries go through `AuditLog.record`.
 - An unknown client or redirect URI never causes a redirect. Redirect URIs match exactly.
 - PKCE: `plain` is never accepted, a client with `pkce: true` or without secret always needs `S256`.
+- Every app change (`appPost`) and every role change (`/admin/users/{id}/role`) redeems a one-time passkey
+  confirmation of the same session. Groups are chosen from the known groups, never typed into an app form.
 - A signing key file that cannot be read is an error, never a reason to create a new key.
 
 ## Code style

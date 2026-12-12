@@ -15,7 +15,8 @@ The fat JAR is `build/libs/kodic.jar`. Toolchain: Kotlin 2.5.0, Gradle 9.9.4, Sh
 
 starts Kodic on `http://localhost:18080` and a small demo app on `http://localhost:18081` (data in `build/dev`).
 The first start prints the setup link. The demo app signs in with PKCE and shows the claims, and has a sign-out
-link. A second client `family-only` (`pkce: false`, `allowedGroups: family`) is configured for trying groups.
+link. `devRun` adds the demo app (public, PKCE) and a second app `family-only` (PKCE optional, only group `family`) to
+the database for trying groups. Further apps are added under Admin › Apps.
 
 ## Tests
 
@@ -73,19 +74,19 @@ adding one.
 | Package | Content |
 |---|---|
 | (root) | `Main.kt` (arguments, commands, wiring), `ResultOf2.kt` |
-| `config` | `AppConfig`, `ClientConfig`, `WebhookConfig`, validation |
+| `config` | `AppConfig`, `WebhookConfig`, validation |
 | `db` | Exposed tables, `openDatabase()` |
 | `user` | `UserRepository`, `InviteService`, profiles and groups |
 | `passkey` | Yubico adapter, `PasskeyService`, `PasskeyRepository`, `CeremonyStore` |
-| `session` | `SessionService` |
-| `oidc` | `SigningKeys` (rotation), `AuthorizationService`, `TokenService`, claims, discovery, client hints |
+| `session` | `SessionService`, `Confirmations` (one-time passkey step-up for app and role changes) |
+| `oidc` | `SigningKeys` (rotation), `ClientRepository` (apps), `AuthorizationService`, `TokenService`, claims, discovery, client hints |
 | `audit` | `AuditLog` (`jsonl`, one file per month), actions, filter |
 | `notify` | `WebhookNotifier`, `FailedLoginAggregator` |
 | `maintenance` | `CleanupJob`, `KeyRotationJob` |
 | `web` | Routes, controllers, views, `Layout.kt`, `Icons.kt` |
 
 The pages follow one rule (MVI without a framework): every action is one POST, the route turns it into an intent
-(`AdminIntent`, `AccountIntent`), a controller's `handle()` does the work (checks, database, audit, webhook) and
+(`AdminIntent`, `AccountIntent`, `AppIntent`), a controller's `handle()` does the work (checks, database, audit, webhook) and
 returns an `Outcome`. The route then redirects (Post/Redirect/Get), and the next GET loads a state object and renders
 it with a view function that decides nothing. In the browser `kodic.js` does the same in small: `dispatch()` sets
 `data-state` on the scene, CSS draws every state.
@@ -104,7 +105,9 @@ it with a view function that decides nothing. In the browser `kodic.js` does the
 | `/login`, `/login/start`, `/login/finish` | Passkey login |
 | `/invite/{token}`, `.../start`, `.../finish` | Invite and passkey links |
 | `/account`, `/account/passkeys/...` | Own account |
-| `/admin`, `/admin/users/{id}`, `/admin/invites`, `/admin/apps`, `/admin/activity` | Administration |
+| `/admin`, `/admin/users/{id}`, `.../role`, `/admin/invites`, `/admin/activity` | Administration |
+| `/admin/apps`, `/admin/apps/new`, `/admin/apps/{id}`, `.../secret`, `.../delete` | Apps |
+| `POST /admin/confirm/start`, `/admin/confirm/finish` | Passkey confirmation before an app or role change |
 
 ## Code style
 

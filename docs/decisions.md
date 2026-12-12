@@ -8,7 +8,12 @@ Short list of what was decided and why. Reviews do not report these again. The r
 - **No mail and no SMTP.** Invites are links the admin passes on. `email_verified` is set by the admin.
 - **PKCE `S256` by default**, optional only for confidential clients that cannot do it. Public clients always need
   it. A verifier without challenge is rejected.
-- **Clients only in the config.** No client management in the UI, no dynamic registration.
+- **Apps are managed in the UI**, stored in the database, no dynamic registration. Kodic generates the secret, shows
+  it once and keeps only its hash. Every app change needs a fresh passkey (step-up), because without a consent page
+  a foreign redirect URI would hand out sign-ins silently. Groups are picked from the existing ones, never typed.
+- **Admins are equal.** The first account is an admin, invites are users unless the admin ticks the role, any admin
+  can make a user an admin or take the role back with a fresh passkey. Nobody changes his own role, the last active
+  admin stays. The admin role is no group: groups only decide about apps.
 - **Groups** as plain names per user, `groups` claim with scope `groups`, `allowedGroups` per client. No custom
   claims beyond that.
 - **Session 12 hours, at most 24.** One passkey tap a day is cheap, a long session is not.
