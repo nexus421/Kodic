@@ -9,15 +9,17 @@ terminates TLS. Java 25 or newer is needed (for example Amazon Corretto 25).
 lives in `/var/lib/kodic`, the config stays root's own file in `/etc/kodic` and is handed to Kodic as a read-only
 credential.
 
-Every release carries `kodic.jar`, its SHA-256 sum, the unit and `config.example.json`, a server needs no clone:
+Every release carries `kodic.jar` and its SHA-256 sum. The unit and `config.example.json` come straight from
+`master`, which matches the latest release. A server needs no clone:
 
 ```bash
 cd "$(mktemp -d)"
-curl -fL --remote-name-all https://github.com/nexus421/Kodic/releases/latest/download/{kodic.jar,kodic.jar.sha256,kodic.service,config.example.json}
+curl -fL --remote-name-all https://github.com/nexus421/Kodic/releases/latest/download/kodic.jar{,.sha256} \
+  https://raw.githubusercontent.com/nexus421/Kodic/master/{deploy/kodic.service,config.example.json}
 sha256sum -c kodic.jar.sha256
 ```
 
-For a fixed version replace `latest/download` with `download/v0.1.0`. Then install, edit the config and start:
+For a fixed version replace `latest/download` with `download/v0.2.0` and `master` with `v0.2.0`. Then install, edit the config and start:
 
 ```bash
 sudo mkdir -p /opt/kodic /etc/kodic
@@ -118,5 +120,5 @@ sudo install -m 0644 kodic.jar /opt/kodic/kodic.jar
 sudo systemctl restart kodic
 ```
 
-If the release notes say the unit changed, install the new `kodic.service` too and run `daemon-reload`. Before 1.0 the database may change in incompatible ways, the release
+If the release notes say the unit changed, download and install the new `kodic.service` too and run `daemon-reload`. Before 1.0 the database may change in incompatible ways, the release
 notes say when a fresh `dataDir` is needed. Read them before updating.

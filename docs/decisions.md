@@ -41,5 +41,7 @@ Short list of what was decided and why. Reviews do not report these again. The r
 - **The logout page allows the app's registered target in `form-action`**: browsers apply `form-action` to the
   redirect after the post, without it RP-initiated logout could not return to the app.
 - **Fat JAR only before 1.0**, Docker image planned for 1.0.
+- **Releases carry only the JAR and its sum.** The systemd unit and the example config are downloaded from `master`,
+  which matches the latest release, the same as in Dirl.
 - **Apache License 2.0**, not MIT: the NOTICE file with the author has to travel with every copy, the name "Kodic"
   is not licensed with the code, and contributors grant a patent license.

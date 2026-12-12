@@ -12,7 +12,7 @@ so a typo never falls back to a default silently. Every problem is reported at o
 }
 ```
 
-[config.example.json](../config.example.json), which every release carries, holds the server settings with their
+[config.example.json](../config.example.json) holds the server settings with their
 defaults (`dataDir` set for the systemd unit). Apps are not part of the config: they are added under **Admin › Apps**
 (see [usage](usage.md#apps)) and live in the database.
 
