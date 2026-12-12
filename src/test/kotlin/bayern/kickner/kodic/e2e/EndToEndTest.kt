@@ -96,8 +96,8 @@ class EndToEndTest {
             port = port,
             dataDir = data.toString(),
             clients = listOf(
-                ClientConfig("e2e", "Grafana", SECRET, redirectUris = listOf(callback), postLogoutRedirectUris = listOf("$appBase/")),
-                ClientConfig("photos", "Photos", SECRET, allowedGroups = listOf("family"), redirectUris = listOf(callback))
+                ClientConfig("e2e", "Dirl", SECRET, redirectUris = listOf(callback), postLogoutRedirectUris = listOf("$appBase/")),
+                ClientConfig("kovexy", "Kovexy", SECRET, allowedGroups = listOf("homelab"), redirectUris = listOf(callback))
             )
         )
         val keys = (SigningKeys.open(data.resolve("signing-keys.json")) as ResultOf2.Success).value
@@ -216,7 +216,7 @@ class EndToEndTest {
 
         page.navigate(authorizeUrl(state = "again"))
         waitForPath(page, "/login")
-        assertContains(page.textContent("main").orEmpty(), "Grafana")
+        assertContains(page.textContent("main").orEmpty(), "Dirl")
         shot(page, "login")
         page.click(".orb")
         waitForCallback(page)
@@ -231,7 +231,7 @@ class EndToEndTest {
         page.fill("#displayName", "Mia")
         page.fill("#email", "mia@example.com")
         page.check("input[name=emailVerified]")
-        page.fill("#groups", "family")
+        page.fill("#groups", "homelab")
         page.click("text=Create invite link")
         val link = page.inputValue("#link")
         assertTrue(link.startsWith("$issuer/invite/"))
@@ -246,17 +246,17 @@ class EndToEndTest {
         phone.fill("#label", "Phone")
         phone.click(".orb")
         waitForPath(phone, "/account")
-        assertContains(phone.textContent("main").orEmpty(), "family")
+        assertContains(phone.textContent("main").orEmpty(), "homelab")
         shot(phone, "account-phone")
 
-        phone.navigate(authorizeUrl("photos", "p1"))
+        phone.navigate(authorizeUrl("kovexy", "p1"))
         waitForCallback(phone)
-        assertTrue(queryOf(phone.url()).containsKey("code"), "member of family gets a code")
+        assertTrue(queryOf(phone.url()).containsKey("code"), "member of homelab gets a code")
         mia.close()
 
-        page.navigate(authorizeUrl("photos", "p2"))
+        page.navigate(authorizeUrl("kovexy", "p2"))
         waitForCallback(page)
-        assertEquals("access_denied", queryOf(page.url())["error"], "marvin is not in family")
+        assertEquals("access_denied", queryOf(page.url())["error"], "marvin is not in homelab")
     }
 
     @Test
@@ -266,7 +266,7 @@ class EndToEndTest {
         assertContains(page.textContent("main").orEmpty(), "Mia")
         shot(page, "users")
         page.navigate("$issuer/admin/apps")
-        assertContains(page.textContent("main").orEmpty(), "Photos")
+        assertContains(page.textContent("main").orEmpty(), "Kovexy")
         page.navigate("$issuer/admin/activity")
         val text = page.textContent("main").orEmpty()
         listOf(AuditAction.USER_CREATED, AuditAction.APP_SIGN_IN, AuditAction.LOGIN, AuditAction.ACCESS_DENIED_GROUP, AuditAction.USER_INVITED)
