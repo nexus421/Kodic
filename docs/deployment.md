@@ -9,18 +9,29 @@ terminates TLS. Java 25 or newer is needed (for example Amazon Corretto 25).
 lives in `/var/lib/kodic`, the config stays root's own file in `/etc/kodic` and is handed to Kodic as a read-only
 credential.
 
+Every release carries `kodic.jar`, its SHA-256 sum, the unit and `config.example.json`, a server needs no clone:
+
+```bash
+cd "$(mktemp -d)"
+curl -fL --remote-name-all https://github.com/nexus421/Kodic/releases/latest/download/{kodic.jar,kodic.jar.sha256,kodic.service,config.example.json}
+sha256sum -c kodic.jar.sha256
+```
+
+For a fixed version replace `latest/download` with `download/v0.1.0`. Then install, edit the config and start:
+
 ```bash
 sudo mkdir -p /opt/kodic /etc/kodic
-sudo cp kodic.jar /opt/kodic/
-sudo install -m 0600 config.json /etc/kodic/config.json
-sudo cp deploy/kodic.service /etc/systemd/system/
+sudo install -m 0644 kodic.jar /opt/kodic/kodic.jar
+sudo install -m 0600 config.example.json /etc/kodic/config.json
+sudoedit /etc/kodic/config.json
+sudo install -m 0644 kodic.service /etc/systemd/system/kodic.service
 sudo systemctl daemon-reload
 sudo systemctl enable --now kodic
 journalctl -u kodic -f
 ```
 
-In the config set `"dataDir": "/var/lib/kodic"`. The first start writes the setup link for the first admin to the
-journal.
+Keep `"dataDir": "/var/lib/kodic"` from the example, set `issuer` and your apps. The first start writes the setup
+link for the first admin to the journal.
 
 Exit codes: `0` success, `1` the server could not start (port taken), `64` unknown argument, `78` config,
 database, signing keys or command target rejected. The unit does not restart on 64 and 78, a restart would not help.
@@ -100,5 +111,12 @@ the unit (a plain `java -jar` setup) run the same JAR with the same config as th
 
 ## Updates
 
-Stop the service, replace the JAR, start it. Before 1.0 the database may change in incompatible ways, the release
+Download the new JAR and its sum as above, then:
+
+```bash
+sudo install -m 0644 kodic.jar /opt/kodic/kodic.jar
+sudo systemctl restart kodic
+```
+
+If the release notes say the unit changed, install the new `kodic.service` too and run `daemon-reload`. Before 1.0 the database may change in incompatible ways, the release
 notes say when a fresh `dataDir` is needed. Read them before updating.
