@@ -1,44 +1,56 @@
-# kodic.
+<p align="center">
+  <img src="src/main/resources/static/icon.svg" width="96" alt="Kodic logo">
+</p>
 
-[![Build](https://github.com/nexus421/Kodic/actions/workflows/build.yml/badge.svg)](https://github.com/nexus421/Kodic/actions/workflows/build.yml)
-![Kotlin](https://img.shields.io/badge/Kotlin-2.5-7F52FF?logo=kotlin&logoColor=white)
-![JDK](https://img.shields.io/badge/JDK-25%2B-ED8B00?logo=openjdk&logoColor=white)
-![Ktor](https://img.shields.io/badge/Ktor-3.6-087CFA?logo=ktor&logoColor=white)
-![License](https://img.shields.io/badge/License-Apache%202.0-blue)
+<h1 align="center">kodic.</h1>
 
-Kodic (Kotlin Digital Identity Center) is a small, self-hosted OpenID Connect provider that signs people in with
-passkeys and nothing else. No passwords, no mail, no codes. One JAR, one JSON config, one SQLite file, one key file
-and an audit log. Simple to run, simple to use, users and apps are managed in the UI.
+<p align="center">
+  <b>Probably the simplest OpenID Connect provider you can host yourself.</b><br>
+  Passkeys only. No passwords, no mail, no codes. Your apps in four questions.
+</p>
 
-> **Status: experiment and proof of concept.** Kodic builds, passes its unit and browser tests and the OpenID
-> conformance suite, and is used for testing, not yet in real operation. Before 1.0 there is only the fat JAR, a Docker image is planned for 1.0.
-> Breaking changes to config and database are possible until then and are announced in the release notes.
+<p align="center">
+  <a href="https://github.com/nexus421/Kodic/actions/workflows/build.yml"><img src="https://github.com/nexus421/Kodic/actions/workflows/build.yml/badge.svg" alt="Build"></a>
+  <a href="https://github.com/nexus421/Kodic/releases"><img src="https://img.shields.io/github/v/release/nexus421/Kodic?include_prereleases&label=release" alt="Latest release"></a>
+  <a href="docs/development.md#openid-conformance-suite"><img src="https://img.shields.io/badge/OpenID_conformance-Basic_OP_passed-brightgreen" alt="OpenID conformance suite, Basic OP profile passed"></a>
+  <img src="https://img.shields.io/badge/Java-25%2B-orange" alt="Java 25 or newer">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License Apache-2.0"></a>
+</p>
 
-![Sign in to an app](docs/images/login.png)
+<p align="center">
+  <img src="docs/images/login.png" width="900" alt="Kodic sign-in page: a passkey button under a night sky above a glowing horizon">
+  <br>
+  <a href="docs/screenshots.md">More screenshots</a>
+</p>
 
-| Account | Users |
-|---|---|
-| ![Account](docs/images/account.png) | ![Users](docs/images/users.png) |
-| **Add an app** | **App ready, secret shown once** |
-| ![Add an app](docs/images/app-new.png) | ![App ready](docs/images/app-created.png) |
-| **Activity** | **On the phone** |
-| ![Activity](docs/images/activity.png) | ![Invite on the phone](docs/images/invite-phone.png) |
+> [!WARNING]
+> Kodic is a proof of concept and not in real operation yet. It passes its unit, browser and conformance tests. Before
+> 1.0 there is only the fat JAR, a Docker image is planned for 1.0. Breaking changes to config and database are
+> announced in the release notes.
 
 ## Features
 
-- OpenID Connect authorization code flow with PKCE (`S256`), discovery, JWKS, UserInfo and RP-initiated logout
-- Tested with the conformance suite of the OpenID Foundation (Basic OP profile, 35 tests, no failure), not certified
-- ID tokens state the passkey sign-in as `acr` and `amr`, so apps can check it
-- Sign-in with passkeys only, discoverable credentials with user verification, no username to type
+**Sign-in**
+
+- Passkeys only, discoverable credentials with user verification, no username to type
 - Accounts by invite link only, the admin passes the link on, Kodic sends no mail
-- Apps added in the UI in four questions, every value the app needs with a copy button, the secret shown once
-- Every app change confirmed with a passkey
+- `recover=<username>` on the command line for an admin who lost every passkey
+
+**Apps**
+
+- OpenID Connect authorization code flow with PKCE (`S256`), discovery, JWKS, UserInfo and RP-initiated logout
+- Tested with the conformance suite of the OpenID Foundation: Basic OP profile, 35 tests, no failure
+- Apps added in the UI, every value the app needs with a copy button, the secret shown once
+- PKCE required by default, optional only for confidential apps that cannot do it, with a hint when an app could
 - Groups per user as `groups` claim, apps can be limited to groups
 - `email_verified` set by the admin, never assumed
-- PKCE required by default, optional only for confidential apps that cannot do it, with a hint when an app could
+
+**Operation**
+
+- Every app change and role change confirmed with a passkey
 - Signing keys rotate every 90 days on their own, published two days ahead, `rotate-key` for emergencies
 - Audit log of what matters (sign-ins, passkeys, admin actions, key changes, problems), filterable in the UI
-- `recover=<username>` on the command line for an admin who lost every passkey
+- No database server, no mail server, no Redis: one process with an embedded SQLite file next to your apps
 - Notifications to KNot by webhook, `/healthz` for monitoring
 - Server-rendered pages, one small script, strict Content Security Policy, works on phones
 
@@ -78,8 +90,9 @@ java -jar kodic.jar config=config.json
 ```
 
 On the first start without users Kodic writes one setup link for the first admin to its log. Open it, choose a
-username, create a passkey. Then add your apps under Admin › Apps. For local tests use `"issuer": "http://localhost:8090"` and `"dataDir": "data"`,
-browsers treat localhost as secure and passkeys work there. To click through everything with a demo app:
+username, create a passkey. Then add your apps under Admin › Apps. For local tests use
+`"issuer": "http://localhost:8090"` and `"dataDir": "data"`, browsers treat localhost as secure and passkeys work
+there. To click through everything with a demo app:
 
 ```bash
 ./gradlew devRun
@@ -89,6 +102,7 @@ As a service with systemd and a reverse proxy see [Deployment](docs/deployment.m
 
 ## Documentation
 
+- [Screenshots](docs/screenshots.md): the main pages on desktop and phone
 - [Usage](docs/usage.md): first admin, invites, passkeys, groups, apps, activity, recovery, switching from Pocket ID
 - [Configuration](docs/configuration.md): config file, connecting an app
 - [Deployment](docs/deployment.md): systemd, reverse proxy, backups, command line tools
@@ -97,14 +111,11 @@ As a service with systemd and a reverse proxy see [Deployment](docs/deployment.m
 - [Decisions](docs/decisions.md): what was decided and why, in short
 - [Concept](docs/konzept.md) (German): requirements, design and reasoning
 
-## Why Kodic
+## Background
 
-Kodic does one thing: let a small circle of people sign in to self-hosted apps with passkeys. It is reduced to what
-that needs and aims to be simple, stable, secure and reliable. A feature has to earn its place, because every feature
-is one more thing to configure, maintain and trust.
-
-It exists because Pocket ID, which was pleasant and simple, grew towards MCP servers, Terraform, HA, LDAP and theming.
-Kodic follows KISS instead.
+Kodic (Kotlin Digital Identity Center) exists because Pocket ID, which was pleasant and simple, grew towards MCP
+servers, Terraform, high availability, LDAP and theming. Kodic keeps to the small part: let a few people sign in to
+self-hosted apps with passkeys, simply, stably and securely.
 
 Kodic is written with AI. Code, tests and documentation were created with Claude by Anthropic, directed, tested and
 reviewed by me.
