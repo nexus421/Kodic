@@ -103,7 +103,8 @@ private suspend fun ApplicationCall.handleToken(services: Services) {
     fun single(name: String) = form[name]?.firstOrNull()?.ifEmpty { null }
 
     val authorization = request.header(HttpHeaders.Authorization)
-    val basic = authorization?.let { parseBasicAuthorization(it) ?: return respondOAuthError(OAuthError.invalidClient("Malformed Authorization header")) }
+    // RFC 6749 section 5.2: a client that tried Basic gets 401 with a Basic challenge, also when the header is broken
+    val basic = authorization?.let { parseBasicAuthorization(it) ?: return respondOAuthError(OAuthError.invalidClient("Malformed Authorization header"), basicUsed = true) }
     if (basic != null && single("client_secret") != null) return respondOAuthError(OAuthError.invalidRequest("Use only one client authentication method"))
     if (basic != null && single("client_id") != null && single("client_id") != basic.first) {
         return respondOAuthError(OAuthError.invalidRequest("client_id does not match the Authorization header"))

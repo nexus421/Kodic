@@ -28,7 +28,7 @@ Short list of what was decided and why. Reviews do not report these again. The r
 - **Audit log as `jsonl`**, one file per month, filtered while reading. Simpler than a table for a few thousand
   lines.
 - **Libraries**: Yubico `webauthn-server-core` (high-level API, mature), Nimbus JOSE+JWT (standard on the JVM, used by
-  Spring Security), own OIDC endpoints (five endpoints, tested, checked against the conformance suite), Exposed DSL
+  Spring Security), own OIDC endpoints (five endpoints, each with route tests), Exposed DSL
   on SQLite.
 - **Build like Dirl**: Shadow, lockfile, Klogger with SLF4J provider, own `ResultOf2` instead of KotNexLib. Java 25
   and newer only, always the newest released versions.
@@ -45,6 +45,8 @@ Short list of what was decided and why. Reviews do not report these again. The r
   and the origin check would reject them.
 - **The logout page allows the app's registered target in `form-action`**: browsers apply `form-action` to the
   redirect after the post, without it RP-initiated logout could not return to the app.
+- **Conformance suite by hand, not in CI.** The hosted OpenID suite needs an interactive passkey login. CI covers
+  the endpoints with route tests instead, and every finding of the suite gets one.
 - **Fat JAR only before 1.0**, Docker image planned for 1.0.
 - **Releases carry only the JAR and its sum.** The systemd unit and the example config are downloaded from `master`,
   which matches the latest release, the same as in Dirl.

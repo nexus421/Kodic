@@ -26,7 +26,9 @@ the database for trying groups. Further apps are added under Admin › Apps.
 
 Unit and route tests: config, OIDC flow, PKCE per client, groups, claims, signing key rotation, audit log,
 webhook retries, invites, the admin and account actions, the pages and the command line parsing. Route tests host
-the Ktor module with `testApplication`. JUnit silently skips test methods that do not return `Unit`, so write
+the Ktor module with `testApplication`. The OIDC endpoints have one route test class each (`AuthorizeRoutesTest`,
+`TokenRoutesTest`, `UserInfoAndMetadataTest`, `LogoutRoutesTest`, helpers in `OidcTestSupport.kt`) that covers every
+refused request, the error codes, headers and the ID token, so a change to the endpoints shows up in CI. JUnit silently skips test methods that do not return `Unit`, so write
 `fun x(): Unit = testApplication { ... }`.
 
 ### Browser tests
@@ -44,11 +46,14 @@ screen, groups with `access_denied`, and the admin pages. Screenshots land in `b
 
 ### OpenID conformance suite
 
-Before 1.0 and after changes to the OIDC endpoints Kodic should be checked with the
-[OpenID conformance suite](https://gitlab.com/openid/conformance-suite) (test plan "OpenID Connect Core: Basic
-Certification Profile Authorization server test"). It runs locally with Docker and needs a Kodic reachable over
-HTTPS from the suite's containers, plus a user with a passkey for the interactive steps. This is a test aid only,
-no paid certification. It has not been run yet.
+Before 1.0 and after changes to the OIDC endpoints Kodic is checked by hand with the hosted
+[OpenID conformance suite](https://www.certification.openid.net/) of the OpenID Foundation (free for testing, sign
+in with Google or GitLab). Test plan "OpenID Connect Core: Basic Certification Profile Authorization server test"
+with discovery, static client and `client_secret_basic`, against a Kodic reachable over HTTPS. It needs two apps
+with the redirect URI `https://www.certification.openid.net/test/a/<alias>/callback` and "This app cannot do PKCE"
+ticked, since the Basic plan sends no PKCE. Sign in with a passkey when the suite sends you to Kodic, delete both apps
+afterwards. Whatever the suite finds is fixed together with a route test, so CI keeps it covered. Not part of CI:
+the suite needs an interactive passkey login. It has not been run yet.
 
 ## Updating dependencies
 

@@ -162,10 +162,14 @@ class AuthorizationService(
     )
 }
 
-/** Appends [parameters] (pairs with a `null` value are skipped) to [uri], which may have a query already. */
+/**
+ * Appends [parameters] (pairs with a `null` value are skipped) to [uri], which may have a query already. [uri] stays
+ * as it is when nothing is left to append.
+ */
 fun appendQuery(uri: String, parameters: List<Pair<String, String?>>): String {
     val query = parameters.filter { it.second != null }
         .joinToString("&") { (name, value) -> "${encode(name)}=${encode(value!!)}" }
+    if (query.isEmpty()) return uri
     val separator = if (uri.contains('?')) "&" else "?"
     return uri + separator + query
 }

@@ -438,7 +438,7 @@ Referenz: Design-Canvas in Claude (privat), Boards "H · Finaler Kandidat", "Ico
 | `HealthTest` | DB erreichbar | 200 |
 | `EndToEndTest` (Playwright, virtueller Authenticator) | Einrichtung, Dirl im UI anlegen mit Passkey-Bestätigung, Secret einmal, OIDC-Login, Abmelden, Einladung, App auf Gruppe beschränkt | Code eingetauscht, ID-Token gültig, Session weg |
 
-Zusätzlich vor 1.0 und bei Änderungen an den OIDC-Endpunkten: **OpenID Conformance Suite** lokal per Docker gegen Kodic. Nur zum Testen, keine kostenpflichtige Zertifizierung.
+Zusätzlich vor 1.0 und bei Änderungen an den OIDC-Endpunkten: **OpenID Conformance Suite** von Hand über die gehostete Suite der OpenID Foundation gegen eine per HTTPS erreichbare Instanz. Nur zum Testen, keine kostenpflichtige Zertifizierung. Nicht in der CI, weil der Passkey-Login interaktiv ist; jeder Fund der Suite bekommt einen Routen-Test.
 
 Der Test `createTestUser("a")` aus dem Prototyp scheitert an der Mindestlänge des Benutzernamens und wird korrigiert.
 
@@ -453,7 +453,7 @@ Der Test `createTestUser("a")` aus dem Prototyp scheitert an der Mindestlänge d
 
 ## 15. Umsetzungsschritte
 
-Stand 11.12.2026: Alle Schritte sind umgesetzt und getestet (Unit-, Routen- und Browser-Tests). Offen ist nur der Lauf der Conformance Suite (kein Docker in der Entwicklungsumgebung).
+Stand 11.12.2026: Alle Schritte sind umgesetzt und getestet (Unit-, Routen- und Browser-Tests). Offen ist nur der Lauf der Conformance Suite. Stand 13.12.2026: Die OIDC-Endpunkte haben je eine Klasse mit Routen-Tests für alle Fehlerfälle.
 
 1. Projekt nach `Kodic/` verschieben und umbenennen (Paket, JAR, Cookie, DB-Datei, systemd-Unit, Texte). Git macht Marvin.
 2. Build wie Dirl: Shadow, `gradle.lockfile`, Klogger-SLF4J-Provider, Kotlin 2.5.0, Corretto 25, aktuelle Versionen.
