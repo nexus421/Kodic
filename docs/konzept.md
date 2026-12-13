@@ -234,7 +234,7 @@ Wie im Prototyp: `KodicCredentialRepository`, `CeremonyStore`, `PasskeyService` 
 - `AuthorizationService`: `validate`, `decide` (prüft zusätzlich `allowedGroups`). PKCE-Pflicht je nach Client.
 - `CodeRepository`: Codes gehasht, `redeem` atomar. Zweiter Einlöseversuch widerruft alle Tokens aus dem Code.
 - `TokenService.exchange`: Grant, Client-Auth, Code, Ablauf, Client, `redirect_uri`, `code_verifier` (falls Challenge vorhanden), User aktiv.
-- `IdTokenFactory.create(...)`, `claimsFor(user, scopes)` (eine Funktion für ID-Token und UserInfo). `email_verified` aus dem Benutzer, `groups` nur mit Scope `groups`.
+- `IdTokenFactory.create(...)`, `claimsFor(user, scopes)` (eine Funktion für ID-Token und UserInfo). `email_verified` aus dem Benutzer, `groups` nur mit Scope `groups`. Das ID-Token trägt zusätzlich immer `acr` "phr" (phishing-resistent) und `amr` `["pop", "mfa"]`, weil jede Session mit Passkey und Nutzerprüfung beginnt.
 - `discoveryDocument(issuer)` mit `scopes_supported = openid profile email groups`.
 
 ### `audit`
@@ -453,7 +453,7 @@ Der Test `createTestUser("a")` aus dem Prototyp scheitert an der Mindestlänge d
 
 ## 15. Umsetzungsschritte
 
-Stand 11.12.2026: Alle Schritte sind umgesetzt und getestet (Unit-, Routen- und Browser-Tests). Offen ist nur der Lauf der Conformance Suite. Stand 13.12.2026: Die OIDC-Endpunkte haben je eine Klasse mit Routen-Tests für alle Fehlerfälle.
+Stand 11.12.2026: Alle Schritte sind umgesetzt und getestet (Unit-, Routen- und Browser-Tests). Offen ist nur der Lauf der Conformance Suite. Stand 13.12.2026: Die OIDC-Endpunkte haben je eine Klasse mit Routen-Tests für alle Fehlerfälle. Am 13.12.2026 lief die gehostete Conformance Suite (Basic OP, 35 Tests) ohne Fehler, nur mit erwarteten Warnungen und übersprungenen Tests.
 
 1. Projekt nach `Kodic/` verschieben und umbenennen (Paket, JAR, Cookie, DB-Datei, systemd-Unit, Texte). Git macht Marvin.
 2. Build wie Dirl: Shadow, `gradle.lockfile`, Klogger-SLF4J-Provider, Kotlin 2.5.0, Corretto 25, aktuelle Versionen.

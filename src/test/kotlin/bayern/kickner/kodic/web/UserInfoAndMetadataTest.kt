@@ -5,12 +5,14 @@ import bayern.kickner.kodic.confidentialClient
 import bayern.kickner.kodic.createTestUser
 import bayern.kickner.kodic.testServices
 import io.ktor.client.HttpClient
+import io.ktor.client.request.forms.submitForm
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.statement.HttpResponse
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.parameters
 import io.ktor.server.testing.testApplication
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -60,6 +62,7 @@ class UserInfoAndMetadataTest {
         assertEquals("true", claims["email_verified"]!!.jsonPrimitive.content)
         assertEquals(listOf("family"), claims["groups"]!!.jsonArray.map { it.jsonPrimitive.content })
         assertEquals(claims, jsonOf(http.userInfo(token)))
+        assertFalse(claims.containsKey("acr") || claims.containsKey("amr"))
     }
 
     @Test
@@ -84,6 +87,19 @@ class UserInfoAndMetadataTest {
         val token = http.accessToken()
         clock.advance(services.accessTokens.lifetime + 1.minutes)
         assertInvalidToken(http.userInfo(token))
+    }
+
+    @Test
+    fun `a token in the form body is not accepted, only the header`(): Unit = routeTest { http ->
+        val token = http.accessToken()
+        assertInvalidToken(http.submitForm("/userinfo", parameters { append("access_token", token) }))
+    }
+
+    @Test
+    fun `the claims parameter adds no claims beyond the scopes`(): Unit = routeTest { http ->
+        val parameters = authorizeParameters() + ("scope" to "openid") + ("claims" to """{"userinfo":{"name":{"essential":true}}}""")
+        val token = jsonOf(http.token(http.codeFor(aliceCookie, parameters)))["access_token"]!!.jsonPrimitive.content
+        assertEquals(setOf("sub"), jsonOf(http.userInfo(token)).keys)
     }
 
     @Test
@@ -113,8 +129,15 @@ class UserInfoAndMetadataTest {
         assertEquals(listOf("public"), list("subject_types_supported"))
         assertEquals(listOf("RS256"), list("id_token_signing_alg_values_supported"))
         assertContains(list("scopes_supported"), "openid")
-        assertTrue(list("claims_supported").containsAll(listOf("sub", "email", "groups")))
+        assertTrue(list("claims_supported").containsAll(listOf("sub", "email", "groups", "acr", "amr")))
+        assertEquals(listOf("phr"), list("acr_values_supported"))
         assertTrue(list("token_endpoint_auth_methods_supported").containsAll(listOf("client_secret_basic", "client_secret_post")))
+
+        // The conformance suite skips its address, phone and request object tests because of these
+        assertFalse(list("scopes_supported").any { it == "address" || it == "phone" })
+        listOf("request_parameter_supported", "request_uri_parameter_supported", "claims_parameter_supported").forEach {
+            assertEquals("false", document[it]!!.jsonPrimitive.content, it)
+        }
     }
 
     @Test

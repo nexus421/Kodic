@@ -14,8 +14,20 @@ import kotlinx.serialization.json.JsonPrimitive
 import java.util.Date
 import kotlin.time.Duration
 
-/** Every claim Kodic can put into an ID token or the UserInfo answer. */
+/** Every user claim Kodic can put into an ID token or the UserInfo answer. */
 val SUPPORTED_CLAIMS = listOf("sub", "preferred_username", "name", "email", "email_verified", "groups")
+
+/**
+ * `acr` of every ID token: phishing-resistant authentication ("phr" from the OpenID EAP ACR values). Every session
+ * starts with a passkey ceremony, so every sign-in earns it. Not "phrh", synced passkeys are not hardware-bound.
+ */
+const val ACR_PASSKEY = "phr"
+
+/**
+ * `amr` of every ID token (RFC 8176): proof of possession of the passkey ("pop") together with user verification by
+ * fingerprint, face or PIN, which Kodic requires ("mfa").
+ */
+val AMR_PASSKEY = listOf("pop", "mfa")
 
 /**
  * The user claims for [scopes]. One function for ID token and UserInfo, so both always agree.
@@ -66,7 +78,10 @@ class IdTokenFactory(
     private val clock: () -> Long = System::currentTimeMillis
 ) {
 
-    /** The serialized ID token for [user] and [clientId]. [authTime] is Unix milliseconds. */
+    /**
+     * The serialized ID token for [user] and [clientId]. [authTime] is Unix milliseconds. `acr` and `amr` are always
+     * [ACR_PASSKEY] and [AMR_PASSKEY], requested `acr_values` change nothing.
+     */
     fun create(user: User, clientId: String, scopes: Set<String>, nonce: String?, authTime: Long): String {
         val now = clock()
         val claims = JWTClaimsSet.Builder()
@@ -75,6 +90,8 @@ class IdTokenFactory(
             .issueTime(Date(now))
             .expirationTime(Date(now + lifetime.inWholeMilliseconds))
             .claim("auth_time", authTime / 1000)
+            .claim("acr", ACR_PASSKEY)
+            .claim("amr", AMR_PASSKEY)
             .apply { if (nonce != null) claim("nonce", nonce) }
             .apply { claimsFor(user, scopes).forEach { (name, value) -> claim(name, value) } }
             .build()

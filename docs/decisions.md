@@ -16,6 +16,18 @@ Short list of what was decided and why. Reviews do not report these again. The r
   admin stays. The admin role is no group: groups only decide about apps.
 - **Groups** as plain names per user, `groups` claim with scope `groups`, `allowedGroups` per client. No custom
   claims beyond that.
+- **Only the claims Kodic keeps**: `sub`, `preferred_username`, `name`, `email`, `email_verified`, `groups`. Scope
+  `profile` returns `name` and `preferred_username`, none of the other profile claims (birthdate, gender, picture and
+  so on). OIDC Core 5.4 makes scope claims voluntary, the conformance suite only warns about it.
+- **ID token and `/userinfo` carry the same claims**, built by one function. Many apps read only the ID token and
+  never call `/userinfo`, and Keycloak, Authelia and Pocket ID do the same. The spec allows it, the conformance suite
+  warns that `email` appears in the ID token without being asked for there.
+- **`acr` "phr" and `amr` `["pop", "mfa"]` in every ID token**, because every session starts with a passkey and user
+  verification. "phr" (phishing-resistant, OpenID EAP ACR values), not "phrh", since synced passkeys are not bound to
+  hardware. Apps can check that a passkey was used. Requested `acr_values` change nothing, there is only one level.
+  Not in `/userinfo`, they describe the sign-in and not the user.
+- **No `claims` parameter, no request objects.** Discovery says so, `claims` and the other optional parameters are
+  ignored and the sign-in goes on. Apps get what their scopes allow.
 - **Session 12 hours, at most 24.** One passkey tap a day is cheap, a long session is not.
 - **Fixed values** for token, code and link lifetimes and the rate limit. One knob less to set wrong.
 - **No refresh tokens in v1.** Web apps keep their own sessions. Can come later when an app needs them.
@@ -47,6 +59,9 @@ Short list of what was decided and why. Reviews do not report these again. The r
   redirect after the post, without it RP-initiated logout could not return to the app.
 - **Conformance suite by hand, not in CI.** The hosted OpenID suite needs an interactive passkey login. CI covers
   the endpoints with route tests instead, and every finding of the suite gets one.
+- **`/userinfo` takes the access token only from the `Authorization: Bearer` header**, not from a form body (RFC
+  6750 section 2.2 makes the body optional, OIDC recommends the header). Tokens in a body end up in logs and proxies
+  more easily, and common client libraries use the header. The conformance suite only warns about it.
 - **Fat JAR only before 1.0**, Docker image planned for 1.0.
 - **Releases carry only the JAR and its sum.** The systemd unit and the example config are downloaded from `master`,
   which matches the latest release, the same as in Dirl.

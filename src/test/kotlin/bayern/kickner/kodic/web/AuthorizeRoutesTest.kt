@@ -59,6 +59,20 @@ class AuthorizeRoutesTest {
     }
 
     @Test
+    fun `optional parameters Kodic does not support are ignored, the sign-in goes on`(): Unit = routeTest { http ->
+        val optional = mapOf(
+            "acr_values" to "1 2",
+            "claims" to """{"userinfo":{"name":{"essential":true}}}""",
+            "login_hint" to "buffy@example.com",
+            "display" to "page",
+            "ui_locales" to "de en"
+        )
+        val query = redirectQuery(http.authorize(cookie, authorizeParameters() + optional))
+        assertNotNull(query["code"])
+        assertNull(query["error"])
+    }
+
+    @Test
     fun `POST works like GET`(): Unit = routeTest { http ->
         val response = http.submitForm("/authorize", parameters { authorizeParameters().forEach { (name, value) -> append(name, value) } }) {
             header(HttpHeaders.Cookie, "$SESSION_COOKIE=$cookie")

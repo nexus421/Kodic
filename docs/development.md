@@ -53,7 +53,16 @@ with discovery, static client and `client_secret_basic`, against a Kodic reachab
 with the redirect URI `https://www.certification.openid.net/test/a/<alias>/callback` and "This app cannot do PKCE"
 ticked, since the Basic plan sends no PKCE. Sign in with a passkey when the suite sends you to Kodic, delete both apps
 afterwards. Whatever the suite finds is fixed together with a route test, so CI keeps it covered. Not part of CI:
-the suite needs an interactive passkey login. It has not been run yet.
+the suite needs an interactive passkey login.
+
+Tests named `not-logged-in` expect no Kodic session: sign out of Kodic first or use a private window, otherwise
+`prompt=none` rightly issues a code and the test fails. Screenshots are asked for where Kodic shows an error page or
+asks for the passkey again (`prompt=login`, `max_age`), those tests end as REVIEW.
+
+Last run on 13.12.2026 (suite 5.3.5, 35 tests): no failure. Warnings and skipped tests are expected and decided in
+[decisions.md](decisions.md): access token only in the header, only the claims Kodic keeps, the same claims in ID
+token and `/userinfo`, no `claims` parameter, no request objects, no refresh tokens, no scopes `address` and
+`phone`. Since then the ID token carries `acr` and `amr`, so the `acr_values` warning is gone.
 
 ## Updating dependencies
 
@@ -109,7 +118,7 @@ The number of stars in `Layout.kt` (`TWINKLES`, `GLINTS`) must match the `:nth-c
 | `GET /jwks` | Public signing keys |
 | `GET, POST /authorize` | Authorization code flow |
 | `POST /token` | Code exchange |
-| `GET, POST /userinfo` | Claims for a bearer token |
+| `GET, POST /userinfo` | Claims for a bearer token, only from the `Authorization` header |
 | `GET, POST /logout` | RP-initiated logout (GET asks, POST signs out) |
 | `GET /healthz` | 200 while the database works |
 | `/login`, `/login/start`, `/login/finish` | Passkey login |

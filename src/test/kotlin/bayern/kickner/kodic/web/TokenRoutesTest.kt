@@ -24,6 +24,7 @@ import kotlinx.serialization.json.long
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
@@ -90,6 +91,22 @@ class TokenRoutesTest {
         assertEquals(clock.now / 1000, claims.issueTime.time / 1000)
         assertEquals(services.config.idTokenLifetime.inWholeSeconds, (claims.expirationTime.time - claims.issueTime.time) / 1000)
         assertEquals("alice@example.com", claims.getStringClaim("email"))
+        assertEquals("phr", claims.getStringClaim("acr"))
+        assertEquals(listOf("pop", "mfa"), claims.getStringListClaim("amr"))
+    }
+
+    @Test
+    fun `requested acr_values do not change acr`(): Unit = routeTest { http ->
+        val code = http.codeFor(cookie, authorizeParameters() + ("acr_values" to "1 2"))
+        val idToken = SignedJWT.parse(jsonOf(http.token(code))["id_token"]!!.jsonPrimitive.content)
+        assertEquals("phr", idToken.jwtClaimsSet.getStringClaim("acr"))
+    }
+
+    @Test
+    fun `a request without nonce works and its ID token carries none`(): Unit = routeTest { http ->
+        val code = http.codeFor(cookie, authorizeParameters() - "nonce")
+        val idToken = SignedJWT.parse(jsonOf(http.token(code))["id_token"]!!.jsonPrimitive.content)
+        assertNull(idToken.jwtClaimsSet.getClaim("nonce"))
     }
 
     @Test
