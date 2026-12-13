@@ -91,6 +91,11 @@ returns an `Outcome`. The route then redirects (Post/Redirect/Get), and the next
 it with a view function that decides nothing. In the browser `kodic.js` does the same in small: `dispatch()` sets
 `data-state` on the scene, CSS draws every state.
 
+The sign-in scene is layered from back to front: sky (stars), the sun next to the passkey button, the planet (the
+horizon) and the content. The sun rises from far below and stays hidden behind the planet until it crosses the
+horizon, so no element between the scene and the sun may form a stacking context (see the comment in `kodic.css`).
+The number of stars in `Layout.kt` (`TWINKLES`, `GLINTS`) must match the `:nth-child` rules in `kodic.css`.
+
 ## Endpoints
 
 | Endpoint | Purpose |

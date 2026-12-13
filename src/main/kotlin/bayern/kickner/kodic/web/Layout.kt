@@ -81,6 +81,12 @@ private fun HEAD.common(title: String) {
     script(src = "/static/kodic.js") { defer = true }
 }
 
+/** Stars that twinkle each on its own. kodic.css places exactly this many with `:nth-child`. */
+private const val TWINKLES = 14
+
+/** Stars that flash as a small cross of light now and then. kodic.css places exactly this many. */
+private const val GLINTS = 6
+
 /**
  * A page of the sign-in flow (login, invite, setup, logout, messages): the horizon scene with the animated
  * wordmark. [content] fills the centre. `data-state` drives every animation, `kodic.js` changes it.
@@ -95,11 +101,18 @@ suspend fun ApplicationCall.respondAuthPage(
     body("auth") {
         div("scene") {
             attributes["data-state"] = "idle"
+            // Layers from back to front: sky, the sun of the orb, planet, content. The planet stays outside the sky
+            // so the sun can rise from behind the horizon, see `.sun` in kodic.css.
             div("sky") {
                 attributes["aria-hidden"] = "true"
                 div("stars") {}
-                div("sun") {}
-                div("planet") { div("rim") {} }
+                div("twinkles") { repeat(TWINKLES) { span {} } }
+                div("glints") { repeat(GLINTS) { span {} } }
+                div("dawn") {}
+            }
+            div("planet") {
+                attributes["aria-hidden"] = "true"
+                div("rim") {}
             }
             header("brand") { wordmark(animated = true) }
             main("stage") { content() }

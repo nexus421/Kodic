@@ -83,9 +83,17 @@ function assertionJson(credential) {
     return result;
 }
 
+// The countdown ring of the sign-in pages runs as long as the server lets the passkey dialog run. Setting a custom
+// property through the CSSOM is allowed by the CSP, unlike a style attribute.
+function countdown(options) {
+    const scene = document.querySelector(".scene");
+    if (scene && options.timeout) scene.style.setProperty("--timeout", options.timeout + "ms");
+}
+
 async function assertion(startUrl, finishUrl, extra) {
     const start = await postJson(startUrl, {});
     const options = start.publicKey;
+    countdown(options);
     options.challenge = base64UrlToBuffer(options.challenge);
     (options.allowCredentials || []).forEach((descriptor) => { descriptor.id = base64UrlToBuffer(descriptor.id); });
     const credential = await navigator.credentials.get({ publicKey: options });
@@ -103,6 +111,7 @@ async function register(button) {
         : {};
     const start = await postJson(button.dataset.start, profile);
     const options = start.publicKey;
+    countdown(options);
     options.challenge = base64UrlToBuffer(options.challenge);
     options.user.id = base64UrlToBuffer(options.user.id);
     (options.excludeCredentials || []).forEach((descriptor) => { descriptor.id = base64UrlToBuffer(descriptor.id); });
@@ -126,8 +135,8 @@ async function run(button) {
     try {
         const result = button.dataset.webauthn === "login" ? await login(button) : await register(button);
         dispatch("success", "Done. One moment…", "ok");
-        // Long enough to see the success, short enough not to waste time
-        setTimeout(() => window.location.assign(result.redirect), reducedMotion ? 150 : 900);
+        // The sunrise needs 1.2 s, the page leaves while the orb lifts off
+        setTimeout(() => window.location.assign(result.redirect), reducedMotion ? 150 : 1600);
     } catch (error) {
         dispatch("error", describe(error), "error");
         button.disabled = false;

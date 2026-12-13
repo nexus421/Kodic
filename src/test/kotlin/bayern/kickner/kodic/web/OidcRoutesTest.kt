@@ -5,6 +5,7 @@ import bayern.kickner.kodic.TEST_SECRET
 import bayern.kickner.kodic.TEST_VERIFIER
 import bayern.kickner.kodic.confidentialClient
 import bayern.kickner.kodic.createTestUser
+import bayern.kickner.kodic.passkey.PASSKEY_TIMEOUT
 import bayern.kickner.kodic.testServices
 import io.ktor.client.request.forms.submitForm
 import io.ktor.client.request.get
@@ -114,6 +115,14 @@ class OidcRoutesTest {
         application { kodic(services) }
         val response = client.post("/login/start") { header(HttpHeaders.Origin, "https://evil.example.com") }
         assertEquals(HttpStatusCode.Forbidden, response.status)
+    }
+
+    @Test
+    fun `the passkey dialog gets a fixed timeout`(): Unit = testApplication {
+        application { kodic(services) }
+        val response = client.post("/login/start") { header(HttpHeaders.Origin, services.config.origin) }
+        assertEquals(HttpStatusCode.OK, response.status)
+        assertContains(response.bodyAsText(), "\"timeout\":${PASSKEY_TIMEOUT.inWholeMilliseconds}")
     }
 
     @Test

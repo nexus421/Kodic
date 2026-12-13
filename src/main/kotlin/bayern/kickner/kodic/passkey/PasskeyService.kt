@@ -23,9 +23,16 @@ import com.yubico.webauthn.data.UserVerificationRequirement
 import bayern.kickner.kodic.ResultOf2
 import java.util.UUID
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import com.yubico.webauthn.data.ByteArray as WebAuthnBytes
 
-/** How long the browser may take for one passkey dialog. */
+/**
+ * How long the browser shows one passkey dialog. Sent as `timeout` in every ceremony, the countdown ring of the
+ * sign-in pages runs for the same time.
+ */
+val PASSKEY_TIMEOUT = 60.seconds
+
+/** How long the server keeps a started ceremony. Longer than [PASSKEY_TIMEOUT] so a slow network never cuts it short. */
 val CEREMONY_TTL = 5.minutes
 
 /** Expected failures of passkey operations, each with a message for the UI. */
@@ -99,7 +106,7 @@ class PasskeyService(
             .userVerification(UserVerificationRequirement.REQUIRED)
             .build()
         val options = relyingParty.startRegistration(
-            StartRegistrationOptions.builder().user(user).authenticatorSelection(selection).build()
+            StartRegistrationOptions.builder().user(user).authenticatorSelection(selection).timeout(PASSKEY_TIMEOUT.inWholeMilliseconds).build()
         )
         val ceremonyId = registrations.put(RegistrationCeremony(options, identity, binding))
         return CeremonyStart(ceremonyId, options.toCredentialsCreateJson())
@@ -141,7 +148,7 @@ class PasskeyService(
     /** Starts a login without username: the browser offers every passkey it has for this RP. */
     fun startLogin(): CeremonyStart {
         val request = relyingParty.startAssertion(
-            StartAssertionOptions.builder().userVerification(UserVerificationRequirement.REQUIRED).build()
+            StartAssertionOptions.builder().userVerification(UserVerificationRequirement.REQUIRED).timeout(PASSKEY_TIMEOUT.inWholeMilliseconds).build()
         )
         val ceremonyId = assertions.put(request)
         return CeremonyStart(ceremonyId, request.toCredentialsGetJson())
@@ -181,7 +188,8 @@ class PasskeyService(
      */
     fun startConfirmation(user: User): CeremonyStart {
         val request = relyingParty.startAssertion(
-            StartAssertionOptions.builder().username(user.username).userVerification(UserVerificationRequirement.REQUIRED).build()
+            StartAssertionOptions.builder().username(user.username).userVerification(UserVerificationRequirement.REQUIRED)
+                .timeout(PASSKEY_TIMEOUT.inWholeMilliseconds).build()
         )
         val ceremonyId = confirmations.put(request to user.id)
         return CeremonyStart(ceremonyId, request.toCredentialsGetJson())

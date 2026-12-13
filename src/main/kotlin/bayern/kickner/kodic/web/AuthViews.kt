@@ -26,20 +26,25 @@ private val registerTexts = OrbTexts("Tap to create your passkey", "Waiting for 
 
 /**
  * The round passkey button with its state label and message line. `data-webauthn` tells `kodic.js` which ceremony
- * to run, `data-start` and `data-finish` are the server endpoints.
+ * to run, `data-start` and `data-finish` are the server endpoints. Next to the button sits the sun that rises behind
+ * the horizon on success, inside it the countdown ring of the passkey dialog and the ring that tears on an error.
  */
 fun FlowContent.orb(mode: String, start: String, finish: String, label: String, texts: OrbTexts, returnPath: String? = null) {
-    button(type = ButtonType.button, classes = "orb") {
-        attributes["data-webauthn"] = mode
-        attributes["data-start"] = start
-        attributes["data-finish"] = finish
-        if (returnPath != null) attributes["data-return"] = returnPath
-        attributes["aria-label"] = label
-        attributes["aria-describedby"] = "orb-label message"
-        span("halo") {}
-        span("halo late") {}
-        icon(Icon.PASSKEY, 52, classes = "icon key")
-        icon(Icon.CHECK, 52, classes = "icon check")
+    div("orb-wrap") {
+        div("sun") { attributes["aria-hidden"] = "true" }
+        button(type = ButtonType.button, classes = "orb") {
+            attributes["data-webauthn"] = mode
+            attributes["data-start"] = start
+            attributes["data-finish"] = finish
+            if (returnPath != null) attributes["data-return"] = returnPath
+            attributes["aria-label"] = label
+            attributes["aria-describedby"] = "orb-label message"
+            span("core") {}
+            span("ring") {}
+            span("tear") {}
+            icon(Icon.PASSKEY, 52, classes = "icon key")
+            icon(Icon.CHECK, 52, classes = "icon check")
+        }
     }
     div("orb-text") {
         p("orb-label") {
