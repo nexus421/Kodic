@@ -10,8 +10,8 @@ Kodic (Kotlin Digital Identity Center) is a small, self-hosted OpenID Connect pr
 passkeys and nothing else. No passwords, no mail, no codes. One JAR, one JSON config, one SQLite file, one key file
 and an audit log. Simple to run, simple to use, users and apps are managed in the UI.
 
-> **Status: experiment and proof of concept.** Kodic builds, passes its unit and browser tests and is used for
-> testing, not yet in real operation. Before 1.0 there is only the fat JAR, a Docker image is planned for 1.0.
+> **Status: experiment and proof of concept.** Kodic builds, passes its unit and browser tests and the OpenID
+> conformance suite, and is used for testing, not yet in real operation. Before 1.0 there is only the fat JAR, a Docker image is planned for 1.0.
 > Breaking changes to config and database are possible until then and are announced in the release notes.
 
 ![Sign in to an app](docs/images/login.png)
@@ -27,6 +27,8 @@ and an audit log. Simple to run, simple to use, users and apps are managed in th
 ## Features
 
 - OpenID Connect authorization code flow with PKCE (`S256`), discovery, JWKS, UserInfo and RP-initiated logout
+- Tested with the conformance suite of the OpenID Foundation (Basic OP profile, 35 tests, no failure), not certified
+- ID tokens state the passkey sign-in as `acr` and `amr`, so apps can check it
 - Sign-in with passkeys only, discoverable credentials with user verification, no username to type
 - Accounts by invite link only, the admin passes the link on, Kodic sends no mail
 - Apps added in the UI in four questions, every value the app needs with a copy button, the secret shown once

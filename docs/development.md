@@ -62,7 +62,8 @@ asks for the passkey again (`prompt=login`, `max_age`), those tests end as REVIE
 Last run on 13.12.2026 (suite 5.3.5, 35 tests): no failure. Warnings and skipped tests are expected and decided in
 [decisions.md](decisions.md): access token only in the header, only the claims Kodic keeps, the same claims in ID
 token and `/userinfo`, no `claims` parameter, no request objects, no refresh tokens, no scopes `address` and
-`phone`. Since then the ID token carries `acr` and `amr`, so the `acr_values` warning is gone.
+`phone`. The ID token then got `acr` and `amr`, the repeated `acr_values` test passed without a warning the same
+day.
 
 ## Updating dependencies
 

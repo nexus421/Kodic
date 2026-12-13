@@ -12,6 +12,11 @@ Kodic decides who may enter every app behind it. This page says what it protects
 - **Codes** live 60 seconds and work once. A replayed code revokes every token issued with it and is logged.
 - **Redirect URIs** match exactly. An unknown client or redirect URI gets an error page, never a redirect.
   `iss` is part of every authorization response (RFC 9207).
+- **Checked against the OpenID conformance suite.** The Basic OP plan of the OpenID Foundation ran without a failure
+  on 13.12.2026, route tests in CI keep every checked behaviour covered. How and what was found: see
+  [development.md](development.md#openid-conformance-suite). It is a test, not a certification.
+- **`acr` and `amr` in every ID token** ("phr", `["pop", "mfa"]`): apps can see that the sign-in was a passkey with
+  user verification.
 - **Tokens are stored as SHA-256 hashes only**: sessions, codes, access tokens, invites, client secrets. A copy of the database holds
   no usable token. Access tokens are opaque and revoked at once when a user is disabled or deleted.
 - **Sessions** last 12 hours by default, at most 24, and are replaced on every login (no session fixation). The
