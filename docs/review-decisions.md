@@ -59,3 +59,11 @@ Check here before raising a point again.
   fill the shared store and push out other people's invites. Left out: a maximum number of passkeys per account
   and the 1023 byte credential ID limit (WebAuthn level 3 section 7.1 step 25, a SHOULD). Real authenticators
   stay far below it, only a forged authenticator with an own account could send longer IDs.
+
+## 2026-12-14 – Audit log can fill the disk
+- Source: private review "Kodic-pruefung-2026-12-14", point S8
+- Location: src/main/kotlin/bayern/kickner/kodic/passkey/PasskeyRepository.kt:87, src/main/kotlin/bayern/kickner/kodic/web/Controllers.kt:47
+- Decision: implemented (reduced)
+- Reason: Filling the disk needs a signed-in user and tens of millions of requests, unrealistic for a homelab.
+  Only the logic error was fixed: renaming a passkey to the same label is no change and writes no audit entry.
+  No daily budget, disk reserve or rate limit for account posts.

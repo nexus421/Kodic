@@ -121,6 +121,8 @@ class AppRoutesTest {
         assertEquals("iPhone", services.passkeys.listForUser(alice.id).single().label)
         assertEquals("/account?notice=last-passkey", client.post("/account/passkeys/${passkey.id}/delete", alice).headers[HttpHeaders.Location])
         assertEquals(AuditAction.PASSKEY_RENAMED, services.audit.query().entries.first().action)
+        client.post("/account/passkeys/${passkey.id}/rename", alice, "label" to " iPhone ")
+        assertEquals(1, services.audit.query().entries.count { it.action == AuditAction.PASSKEY_RENAMED }, "an unchanged label is no change")
     }
 
     @Test

@@ -5,6 +5,7 @@ import bayern.kickner.kodic.ResultOf2
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insert
@@ -80,10 +81,11 @@ class PasskeyRepository(private val db: Database, private val clock: () -> Long 
             .groupBy({ it.first }, { it.second }).mapValues { (_, uses) -> uses.max() }
     }
 
-    /** Renames a passkey of [userId]. False when it does not belong to that user. */
+    /** Renames a passkey of [userId]. False when it does not belong to that user or the label stays the same. */
     fun rename(userId: String, passkeyId: String, label: String): Boolean = transaction(db) {
-        Passkeys.update({ (Passkeys.id eq passkeyId) and (Passkeys.userId eq userId) }) {
-            it[Passkeys.label] = cleanLabel(label)
+        val clean = cleanLabel(label)
+        Passkeys.update({ (Passkeys.id eq passkeyId) and (Passkeys.userId eq userId) and (Passkeys.label neq clean) }) {
+            it[Passkeys.label] = clean
         } == 1
     }
 
