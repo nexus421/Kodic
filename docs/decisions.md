@@ -54,6 +54,10 @@ Short list of what was decided and why. Reviews do not report these again. The r
 - **Passkey dialog timeout 60 s**, sent with every ceremony, so the countdown ring matches what the browser does.
   The server keeps a ceremony 5 minutes, one running registration per account or invite: a new start ends the
   older one.
+- **Client address always from `X-Forwarded-For`** (last entry), no switch. Kodic speaks plain HTTP and the issuer
+  must be https, so a proxy always sits in front. The port is reachable for the proxy alone. The former
+  `trustForwardedHeaders` was removed after 0.3.0: switched off behind a proxy it made all visitors share one rate
+  limit.
 - **`Referrer-Policy: same-origin`**, not `no-referrer`: with `no-referrer` browsers send `Origin: null` on form posts
   and the origin check would reject them.
 - **The logout page allows the app's registered target in `form-action`**: browsers apply `form-action` to the

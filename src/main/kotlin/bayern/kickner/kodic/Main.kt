@@ -277,9 +277,9 @@ private fun announceStart(services: Services) {
     staticLog(KLogger.Level.INFO, TAG) {
         "Kodic $appVersion on ${config.host}:${config.port} for ${config.issuer} (passkey RP ID '${config.rpId}') with ${services.clients.all().size} app(s)"
     }
-    if (config.trustForwardedHeaders && isLoopback(config.host).not()) {
+    if (isLoopback(config.host).not()) {
         staticLog(KLogger.Level.WARN, TAG) {
-            "trustForwardedHeaders is on while Kodic listens on ${config.host}. Anyone reaching it directly can fake X-Forwarded-For, make the port reachable for the proxy only."
+            "Kodic listens on ${config.host}. Anyone reaching it directly can fake X-Forwarded-For, make the port reachable for the proxy only."
         }
     }
     if (services.keys.createdOnStart) {

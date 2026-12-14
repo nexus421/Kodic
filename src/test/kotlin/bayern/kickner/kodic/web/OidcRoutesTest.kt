@@ -3,6 +3,7 @@ package bayern.kickner.kodic.web
 import bayern.kickner.kodic.TEST_CHALLENGE
 import bayern.kickner.kodic.TEST_SECRET
 import bayern.kickner.kodic.TEST_VERIFIER
+import bayern.kickner.kodic.config.RATE_LIMIT_PER_MINUTE
 import bayern.kickner.kodic.confidentialClient
 import bayern.kickner.kodic.createTestUser
 import bayern.kickner.kodic.passkey.PASSKEY_TIMEOUT
@@ -115,6 +116,18 @@ class OidcRoutesTest {
         application { kodic(services) }
         val response = client.post("/login/start") { header(HttpHeaders.Origin, "https://evil.example.com") }
         assertEquals(HttpStatusCode.Forbidden, response.status)
+    }
+
+    @Test
+    fun `the rate limit counts the address the proxy added`(): Unit = testApplication {
+        application { kodic(services) }
+        suspend fun start(forwardedFor: String) = client.post("/login/start") {
+            header(HttpHeaders.Origin, services.config.origin)
+            header("X-Forwarded-For", forwardedFor)
+        }.status
+        repeat(RATE_LIMIT_PER_MINUTE) { assertEquals(HttpStatusCode.OK, start("192.0.2.1, 198.51.100.7")) }
+        assertEquals(HttpStatusCode.TooManyRequests, start("192.0.2.99, 198.51.100.7"))
+        assertEquals(HttpStatusCode.OK, start("198.51.100.8"))
     }
 
     @Test

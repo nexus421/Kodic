@@ -15,7 +15,6 @@ import kotlin.time.Duration.Companion.minutes
  * @property dataDir Folder for `kodic.db` and `signing-key.json`.
  * @property rpName Name the browser shows in the passkey dialog.
  * @property sessionLifetimeHours Absolute lifetime of a Kodic session, 1 to [MAX_SESSION_LIFETIME_HOURS] hours.
- * @property trustForwardedHeaders Take the client address from `X-Forwarded-For` (last entry), for logs and rate limits.
  * @property webhook Optional KNot target for notifications.
  */
 @Serializable
@@ -26,7 +25,6 @@ data class AppConfig(
     val dataDir: String = "data",
     val rpName: String = "Kodic",
     val sessionLifetimeHours: Int = DEFAULT_SESSION_LIFETIME_HOURS,
-    val trustForwardedHeaders: Boolean = true,
     val webhook: WebhookConfig? = null
 ) {
     /** The WebAuthn relying party ID: the host of [issuer]. */

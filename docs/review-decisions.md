@@ -75,3 +75,11 @@ Check here before raising a point again.
 - Reason: The docs advised switching the setting off when Kodic is reachable without the proxy. Behind a proxy that
   makes every visitor share the proxy's address, so one anonymous client could lock everyone out. The docs and the
   start warning now say to keep it on and make the port reachable for the proxy only.
+
+## 2026-12-14 – Remove trustForwardedHeaders
+- Source: follow-up of point S6 of private review "Kodic-pruefung-2026-12-14"
+- Location: src/main/kotlin/bayern/kickner/kodic/config/AppConfig.kt, src/main/kotlin/bayern/kickner/kodic/web/CallSupport.kt:46
+- Decision: implemented (breaking config change)
+- Reason: Kodic needs a proxy in every real setup (plain HTTP, https issuer), so the switch had no safe use and its
+  wrong setting locked everyone out. The address always comes from X-Forwarded-For, the start warning for a
+  non-loopback host stays. A config that still has the key fails to start with exit code 78.

@@ -160,7 +160,6 @@ Nur, was man wirklich ändert. Alles andere sind feste, gute Standardwerte (Absc
 | `dataDir` | String | `data` | Ordner für DB, Schlüssel und Audit-Log. Mit systemd `DynamicUser` `/var/lib/kodic` |
 | `rpName` | String | `Kodic` | Name im Passkey-Dialog |
 | `sessionLifetimeHours` | Int | `12` | Absolute Lebensdauer der Kodic-Session. Höchstens `24` |
-| `trustForwardedHeaders` | Boolean | `true` | `X-Forwarded-For` für Logs und Rate-Limit. Warnung im Log, wenn `host` kein Loopback ist |
 | `webhook` | `WebhookConfig?` | `null` | ohne: keine Benachrichtigungen |
 
 Apps stehen nicht in der Config, sondern in der Tabelle `clients` (Abschnitt Datenmodell). Felder einer App:

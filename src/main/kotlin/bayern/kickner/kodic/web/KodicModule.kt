@@ -100,8 +100,8 @@ class Services(
     /** The Kodic session of [call], `null` when not logged in. */
     fun sessionOf(call: ApplicationCall): ActiveSession? = sessions.resolve(call.sessionCookie)
 
-    /** The client address of [call], honouring [AppConfig.trustForwardedHeaders]. */
-    fun addressOf(call: ApplicationCall): String = call.clientAddress(config.trustForwardedHeaders)
+    /** The client address of [call], see [clientAddress]. */
+    fun addressOf(call: ApplicationCall): String = call.clientAddress()
 
     /** Counts an attempt of [call] at [endpoint] and tells whether it is still within the rate limit. */
     fun allow(call: ApplicationCall, endpoint: String): Boolean = rateLimiter.tryAcquire("$endpoint|${addressOf(call)}")

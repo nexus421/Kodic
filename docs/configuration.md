@@ -28,7 +28,6 @@ Every field, with the webhook:
   "dataDir": "/var/lib/kodic",
   "rpName": "Kodic",
   "sessionLifetimeHours": 12,
-  "trustForwardedHeaders": true,
   "webhook": {
     "url": "https://knot.example.com/hook",
     "apiKey": "replace-with-the-knot-api-key",
@@ -47,7 +46,6 @@ Every field, with the webhook:
 | `dataDir` | String | `data` | Holds `kodic.db`, `signing-keys.json` and `audit/`. With the systemd unit `/var/lib/kodic` |
 | `rpName` | String | `Kodic` | Name shown in the passkey dialog |
 | `sessionLifetimeHours` | Int | `12` | Kodic session, absolute, 1 to 24. After it a passkey is needed again |
-| `trustForwardedHeaders` | Boolean | `true` | Client address from the last `X-Forwarded-For` entry. Only safe when Kodic is reachable through the proxy alone. Off behind a proxy, all visitors share one rate limit |
 | `webhook` | Object | none | KNot target, see below |
 
 ### Webhook

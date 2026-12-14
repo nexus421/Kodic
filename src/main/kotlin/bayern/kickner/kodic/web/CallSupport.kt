@@ -40,11 +40,12 @@ fun ApplicationCall.clearSessionCookie() {
 }
 
 /**
- * The client's address. Behind the reverse proxy the connection peer is always the proxy, so with
- * [trustForwarded] the last `X-Forwarded-For` entry (the one the proxy added) is used.
+ * The client's address. Behind the reverse proxy the connection peer is always the proxy, so the last
+ * `X-Forwarded-For` entry (the one the proxy added) is used. Without the header the connection peer counts. Only the
+ * proxy may reach Kodic, anyone else could send the header himself.
  */
-fun ApplicationCall.clientAddress(trustForwarded: Boolean): String {
-    val forwarded = if (trustForwarded) request.header("X-Forwarded-For")?.split(",")?.lastOrNull()?.trim()?.ifEmpty { null } else null
+fun ApplicationCall.clientAddress(): String {
+    val forwarded = request.header("X-Forwarded-For")?.split(",")?.lastOrNull()?.trim()?.ifEmpty { null }
     return forwarded ?: request.local.remoteAddress
 }
 

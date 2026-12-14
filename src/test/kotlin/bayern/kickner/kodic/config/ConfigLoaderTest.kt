@@ -80,11 +80,12 @@ class ConfigLoaderTest {
     }
 
     @Test
-    fun `the removed lifetime fields are unknown keys now`() {
+    fun `the removed fields are unknown keys now`() {
         for (key in listOf("accessTokenLifetimeMinutes", "idTokenLifetimeMinutes", "inviteLifetimeHours", "rateLimitPerMinute")) {
             val result = parseConfig("""{ "issuer": "https://auth.example.com", "$key": 5 }""", "test")
             assertIs<ResultOf2.Failure<String>>(result, key)
         }
+        assertIs<ResultOf2.Failure<String>>(parseConfig("""{ "issuer": "https://auth.example.com", "trustForwardedHeaders": true }""", "test"))
     }
 
     @Test

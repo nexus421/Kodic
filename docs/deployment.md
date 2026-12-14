@@ -41,11 +41,8 @@ database, signing keys or command target rejected. The unit does not restart on 
 ## Reverse proxy
 
 Forward the issuer's host to `127.0.0.1:8090` and set `X-Forwarded-For`. Kodic uses the last entry of that header
-for the audit log and the rate limit (`trustForwardedHeaders`, on by default). Keep it on and make Kodic reachable
-for the proxy alone: keep `host` at `127.0.0.1`, or close the port in the firewall when Kodic runs on another host.
-Anyone who reaches Kodic directly could fake the address. Switch it off only when there is no proxy at all: behind a
-proxy every visitor would then share the proxy's address and with it one rate limit, so one stranger could lock
-everyone out.
+for the audit log and the rate limit. Make Kodic reachable for the proxy alone: keep `host` at `127.0.0.1`, or close
+the port in the firewall when Kodic runs on another host. Anyone who reaches Kodic directly could fake the address.
 
 Caddy:
 
