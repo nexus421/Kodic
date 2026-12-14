@@ -66,8 +66,8 @@ class AccountController(private val services: Services) {
 
 /** Actions of the admin area. */
 sealed interface AdminIntent {
-    /** Create an invite link for a new account. */
-    data class Invite(val username: String, val profile: Profile, val isAdmin: Boolean) : AdminIntent
+    /** Create an invite link for a new account. An admin invite needs [confirmed], a passkey confirmation just now. */
+    data class Invite(val username: String, val profile: Profile, val isAdmin: Boolean, val confirmed: Boolean) : AdminIntent
 
     /** Delete an open invite. */
     data class RevokeInvite(val inviteId: String) : AdminIntent
@@ -84,8 +84,8 @@ sealed interface AdminIntent {
     /** Delete [userId] with everything that belongs to it. */
     data class Delete(val userId: String) : AdminIntent
 
-    /** Create a link that adds a passkey to [userId]. */
-    data class PasskeyLink(val userId: String) : AdminIntent
+    /** Create a link that adds a passkey to [userId]. For an admin account it needs [confirmed], see [Invite]. */
+    data class PasskeyLink(val userId: String, val confirmed: Boolean) : AdminIntent
 
     /** Make [userId] an admin or a user. [confirmed] tells whether the admin confirmed it with a passkey just now. */
     data class SetAdmin(val userId: String, val isAdmin: Boolean, val confirmed: Boolean) : AdminIntent
@@ -97,7 +97,7 @@ class AdminController(private val services: Services) {
 
     /** Runs [intent] for the admin [actor], who acts from [ip]. */
     fun handle(intent: AdminIntent, actor: User, ip: String): Outcome = when (intent) {
-        is AdminIntent.Invite -> when (val result = services.invites.createNewUserInvite(intent.username, intent.profile, intent.isAdmin)) {
+        is AdminIntent.Invite -> if (intent.isAdmin && intent.confirmed.not()) Outcome.Failed("Confirm an admin invite with your passkey.") else when (val result = services.invites.createNewUserInvite(intent.username, intent.profile, intent.isAdmin)) {
             is ResultOf2.Success -> {
                 audit.record(AuditAction.USER_INVITED, actor = actor.username, target = intent.username, ip = ip, detail = inviteDetail(intent))
                 Outcome.ShowLink(
@@ -182,7 +182,9 @@ class AdminController(private val services: Services) {
 
         is AdminIntent.PasskeyLink -> {
             val user = services.users.findById(intent.userId)
-            if (user == null) Outcome.Failed("User not found.") else {
+            if (user == null) Outcome.Failed("User not found.")
+            else if (user.isAdmin && intent.confirmed.not()) Outcome.Failed("Confirm a passkey link for an admin with your passkey.", user.id)
+            else {
                 val invite = services.invites.createAddPasskeyInvite(user)
                 audit.record(AuditAction.PASSKEY_LINK_CREATED, actor = actor.username, target = user.username, ip = ip)
                 services.notifier.send(KodicEvent.AddPasskeyLinkCreated(user.username, actor.username))

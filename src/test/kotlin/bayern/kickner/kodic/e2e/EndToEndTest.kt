@@ -10,6 +10,7 @@ import bayern.kickner.kodic.ResultOf2
 import bayern.kickner.kodic.TEST_CHALLENGE
 import bayern.kickner.kodic.TEST_VERIFIER
 import bayern.kickner.kodic.tempDir
+import bayern.kickner.kodic.web.SESSION_COOKIE
 import bayern.kickner.kodic.web.Services
 import bayern.kickner.kodic.web.kodic
 import com.google.gson.JsonObject
@@ -50,6 +51,7 @@ import java.util.Base64
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -327,5 +329,30 @@ class EndToEndTest {
         page.navigate("$issuer/admin/apps/new")
         shot(page, "app-new-phone")
         page.setViewportSize(1440, 900)
+    }
+
+    @Test
+    @Order(7)
+    fun `a stolen admin session cannot add its own passkey and then confirm an app`() {
+        val thief = browser.newContext(Browser.NewContextOptions().setViewportSize(1440, 900))
+        thief.addCookies(admin.cookies().filter { it.name == SESSION_COOKIE })
+        val attacker = thief.newPage()
+        virtualAuthenticator(attacker)
+        val before = services.passkeys.listForUser(services.users.findByUsername("marvin")!!.id).size
+
+        attacker.navigate("$issuer/account")
+        attacker.fill("#label", "Thief")
+        attacker.click("button[data-webauthn=register]")
+        // The thief's authenticator holds no passkey of the admin, the confirmation fails (at the latest after the 60 s dialog)
+        attacker.waitForSelector("#message.error", Page.WaitForSelectorOptions().setTimeout(75_000.0))
+        assertEquals(before, services.passkeys.listForUser(services.users.findByUsername("marvin")!!.id).size, "no passkey without a confirmation")
+
+        attacker.navigate("$issuer/admin/apps/new")
+        attacker.fill("#name", "Evil")
+        attacker.fill("#redirectUris", "https://evil.example.com/cb")
+        attacker.click("button:has-text('Create app')")
+        attacker.waitForSelector("[data-message].error", Page.WaitForSelectorOptions().setTimeout(75_000.0))
+        assertNull(services.clients.find("evil"))
+        thief.close()
     }
 }

@@ -101,6 +101,8 @@ fun FlowContent.accountView(state: AccountState) {
                     field("label", "Name of the new passkey", maxLength = MAX_LABEL_LENGTH, placeholder = "e.g. Laptop")
                     button(type = ButtonType.button, classes = "button primary") {
                         attributes["data-webauthn"] = "register"
+                        // Admins confirm with an existing passkey first, see AccountRoutes
+                        if (user.isAdmin) attributes["data-confirm"] = "passkey"
                         attributes["data-start"] = "/account/passkeys/start"
                         attributes["data-finish"] = "/account/passkeys/finish"
                         icon(Icon.ADD)
@@ -300,14 +302,14 @@ fun FlowContent.adminUsersView(state: AdminUsersState) {
         }
         card("Invite someone", classes = "card") {
             p("muted") { +"Kodic does not send mail. You get a link to pass on yourself, it works once within 24 hours." }
-            form(action = "/admin/invites", method = FormMethod.post, classes = "form") {
+            confirmedForm("/admin/invites") {
                 field("username", "Username", required = true, maxLength = 32, hint = "a-z, 0-9, '.', '_' or '-'")
                 field("displayName", "Display name", required = true, maxLength = 100)
                 field("email", "Email (optional)", type = InputType.email, maxLength = 254)
                 checkbox("emailVerified", "Email is verified", hint = "Apps may trust this address. Only tick it if you know it is right.")
                 groupPicker(state.knownGroups, emptySet(), "Groups (optional)")
                 checkbox("isAdmin", "Administrator")
-                button(type = ButtonType.submit, classes = "button primary") { icon(Icon.LINK); +"Create invite link" }
+                submitWithPasskey("Create invite link")
             }
         }
     }
@@ -336,9 +338,9 @@ fun FlowContent.userEditView(state: UserEditState) {
         div("column") {
             card("Access") {
                 div("action-list") {
-                    form(action = "/admin/users/${user.id}/passkey-link", method = FormMethod.post, classes = "action") {
+                    confirmedForm("/admin/users/${user.id}/passkey-link", classes = "action") {
                         div { p("row-title") { +"Passkey link" }; p("muted small") { +"For a lost or new device. Works once within 24 hours." } }
-                        button(type = ButtonType.submit, classes = "button") { icon(Icon.LINK); +"Create" }
+                        submitWithPasskey("Create", primary = false, compact = true)
                     }
                     if (self.not()) {
                         confirmedForm("/admin/users/${user.id}/role", classes = "action") {

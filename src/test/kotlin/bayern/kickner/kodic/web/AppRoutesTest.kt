@@ -14,6 +14,8 @@ import io.ktor.client.HttpClient
 import io.ktor.client.request.forms.submitForm
 import io.ktor.client.request.get
 import io.ktor.client.request.header
+import io.ktor.client.request.setBody
+import io.ktor.client.request.post
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
@@ -213,6 +215,39 @@ class AppRoutesTest {
         assertContains(body, "Passkey link for Alice")
         assertContains(body, "/invite/")
         assertEquals(AuditAction.PASSKEY_LINK_CREATED, services.audit.query().entries.first().action)
+    }
+
+    @Test
+    fun `whatever gives admin rights or an admin passkey needs a passkey confirmation`(): Unit = testApplication {
+        val client = http()
+        val session = services.sessions.create(admin.id)
+        val sessionId = services.sessions.resolve(session)!!.id
+        suspend fun post(path: String, vararg fields: Pair<String, String>) =
+            client.submitForm(path, parameters { fields.forEach { (k, v) -> append(k, v) } }) {
+                header(HttpHeaders.Cookie, "$SESSION_COOKIE=$session")
+                header(HttpHeaders.Origin, origin)
+            }
+        suspend fun startPasskey(body: String) = client.post("/account/passkeys/start") {
+            header(HttpHeaders.Cookie, "$SESSION_COOKIE=$session")
+            header(HttpHeaders.Origin, origin)
+            header(HttpHeaders.ContentType, "application/json")
+            setBody(body)
+        }
+
+        assertContains(post("/admin/invites", "username" to "eve", "displayName" to "Eve", "isAdmin" to "true").bodyAsText(), "Confirm an admin invite")
+        assertTrue(services.invites.openInvites().isEmpty())
+        assertContains(post("/admin/invites", "username" to "eve", "displayName" to "Eve", "isAdmin" to "true", "confirmation" to services.confirmations.issue(sessionId)).bodyAsText(), "/invite/")
+
+        assertContains(post("/admin/users/${admin.id}/passkey-link").bodyAsText(), "Confirm a passkey link for an admin")
+        assertContains(post("/admin/users/${admin.id}/passkey-link", "confirmation" to services.confirmations.issue(sessionId)).bodyAsText(), "/invite/")
+
+        assertEquals(HttpStatusCode.Forbidden, startPasskey("{}").status)
+        assertEquals(HttpStatusCode.OK, startPasskey("""{"confirmation":"${services.confirmations.issue(sessionId)}"}""").status)
+        val user = client.post("/account/passkeys/start") {
+            header(HttpHeaders.Cookie, cookie(alice))
+            header(HttpHeaders.Origin, origin)
+        }
+        assertEquals(HttpStatusCode.OK, user.status, "users add passkeys without a confirmation")
     }
 
     @Test

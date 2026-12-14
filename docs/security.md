@@ -45,6 +45,9 @@ Kodic decides who may enter every app behind it. This page says what it protects
 - **Role changes need a fresh passkey too.** Making a user an admin or taking the role away works the same way. An
   admin cannot change his own role, the last active admin keeps it, and a removed role is gone at once, also for open
   sessions. Each change is audited and sent by webhook.
+- **New admin passkeys need a fresh passkey as well.** An admin adding a passkey on the account page, a passkey link
+  for an admin account and an invite with the admin role all ask for an existing passkey first. Otherwise a stolen
+  session could add its own passkey and pass every later confirmation with it.
 - The WebAuthn user handle is a random UUID, no personal data on the authenticators.
 
 ## What Kodic does not do

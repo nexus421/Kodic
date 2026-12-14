@@ -39,6 +39,10 @@ fun Route.accountRoutes(services: Services) {
     post("/account/passkeys/start") {
         val session = call.scriptSession(services) ?: return@post
         val user = session.user
+        // A new passkey of an admin passes every later step-up, so a session alone must not be enough to add one
+        if (user.isAdmin && services.confirmations.redeem(call.receiveJsonObject()?.string("confirmation"), session.id).not()) {
+            return@post call.respondJsonError("Confirm with one of your passkeys first.", HttpStatusCode.Forbidden)
+        }
         val identity = PendingIdentity(UUID.fromString(user.id), user.username, user.displayName, user.email)
         call.respondCeremony(services.passkeyService.startRegistration(identity, userBinding(user.id)))
     }

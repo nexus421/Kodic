@@ -43,11 +43,12 @@ fun Route.adminRoutes(services: Services) {
         call.respondAppPage("Activity", session.user, Section.ACTIVITY) { activityView(state) }
     }
 
-    adminPost(services, "/admin/invites") { form ->
+    confirmedAdminPost(services, "/admin/invites") { form, confirmed ->
         AdminIntent.Invite(
             username = form["username"].orEmpty().trim().lowercase(),
             profile = Profile(form["displayName"].orEmpty(), normalizeEmail(form["email"]), form["emailVerified"] == "true", chosenGroups(form)),
-            isAdmin = form["isAdmin"] == "true"
+            isAdmin = form["isAdmin"] == "true",
+            confirmed = confirmed
         )
     }
     adminPost(services, "/admin/invites/{id}/revoke") { AdminIntent.RevokeInvite(call.parameters["id"].orEmpty()) }
@@ -60,7 +61,7 @@ fun Route.adminRoutes(services: Services) {
     adminPost(services, "/admin/users/{id}/disable") { AdminIntent.Disable(call.parameters["id"].orEmpty()) }
     adminPost(services, "/admin/users/{id}/enable") { AdminIntent.Enable(call.parameters["id"].orEmpty()) }
     adminPost(services, "/admin/users/{id}/delete") { AdminIntent.Delete(call.parameters["id"].orEmpty()) }
-    adminPost(services, "/admin/users/{id}/passkey-link") { AdminIntent.PasskeyLink(call.parameters["id"].orEmpty()) }
+    confirmedAdminPost(services, "/admin/users/{id}/passkey-link") { _, confirmed -> AdminIntent.PasskeyLink(call.parameters["id"].orEmpty(), confirmed) }
 
     // A role change hands out or takes away full control, so like an app change it needs a fresh passkey confirmation
     post("/admin/users/{id}/role") {
@@ -69,6 +70,19 @@ fun Route.adminRoutes(services: Services) {
         val confirmed = services.confirmations.redeem(form["confirmation"], session.id)
         val intent = AdminIntent.SetAdmin(call.parameters["id"].orEmpty(), form["role"] == "admin", confirmed)
         call.respondAdminOutcome(services, session, services.adminController.handle(intent, session.user, services.addressOf(call)))
+    }
+}
+
+/**
+ * Like [adminPost], and redeems the passkey confirmation of this session. The intent decides whether it needs one:
+ * whatever can give someone admin rights or a passkey for an admin account does.
+ */
+private fun Route.confirmedAdminPost(services: Services, path: String, intent: suspend RoutingContext.(io.ktor.http.Parameters, Boolean) -> AdminIntent) {
+    post(path) {
+        val session = call.adminSession(services) ?: return@post
+        val form = call.receiveParameters()
+        val confirmed = services.confirmations.redeem(form["confirmation"], session.id)
+        call.respondAdminOutcome(services, session, services.adminController.handle(intent(form, confirmed), session.user, services.addressOf(call)))
     }
 }
 

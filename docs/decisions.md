@@ -14,6 +14,9 @@ Short list of what was decided and why. Reviews do not report these again. The r
 - **Admins are equal.** The first account is an admin, invites are users unless the admin ticks the role, any admin
   can make a user an admin or take the role back with a fresh passkey. Nobody changes his own role, the last active
   admin stays. The admin role is no group: groups only decide about apps.
+- **Step-up also guards the way to a new admin passkey**: an admin adding a passkey, a passkey link for an admin and
+  an admin invite. A new passkey passes every later step-up, so a session alone must not be able to create one. The
+  invite and passkey link forms always ask, the server only insists where admin rights are at stake.
 - **Groups** as plain names per user, `groups` claim with scope `groups`, `allowedGroups` per client. No custom
   claims beyond that.
 - **Only the claims Kodic keeps**: `sub`, `preferred_username`, `name`, `email`, `email_verified`, `groups`. Scope

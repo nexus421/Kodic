@@ -154,3 +154,12 @@ Check here before raising a point again.
 - Reason: The JSON parser quotes the file after "JSON input", and the start aborts with that message, so a cut
   signing-keys.json put part of a private key into the journal. The read error now ends before "JSON input", as
   ConfigLoader already does for the config.
+
+## 2026-12-14 – A stolen admin session adds its own passkey and passes the step-up
+- Source: private review "Kodic-pruefung-2026-12-14", point N1 (reproduced here with an end-to-end test)
+- Location: src/main/kotlin/bayern/kickner/kodic/web/AccountRoutes.kt, AdminRoutes.kt, Controllers.kt, AppViews.kt, static/kodic.js
+- Decision: implemented
+- Reason: A session alone could add a passkey to an admin account (account page, passkey link, admin invite) and then
+  confirm app and role changes with it, which broke the promise in docs/security.md. These three ways now need a
+  passkey confirmation of the same session. The invite and passkey link forms always ask, the server insists only
+  for admin rights. An end-to-end test lets a second browser with the copied cookie try it and fail.

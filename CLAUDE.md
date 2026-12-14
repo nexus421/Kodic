@@ -78,8 +78,9 @@ Security invariants, keep them when adding code:
   secrets. Audit entries go through `AuditLog.record`.
 - An unknown client or redirect URI never causes a redirect. Redirect URIs match exactly.
 - PKCE: `plain` is never accepted, a client with `pkce: true` or without secret always needs `S256`.
-- Every app change (`appPost`) and every role change (`/admin/users/{id}/role`) redeems a one-time passkey
-  confirmation of the same session. Groups are chosen from the known groups, never typed into an app form.
+- Every app change (`appPost`), every role change (`/admin/users/{id}/role`) and every way to a new admin passkey
+  (admin adding a passkey, passkey link for an admin, admin invite) redeems a one-time passkey confirmation of the
+  same session. Groups are chosen from the known groups, never typed into an app form.
 - A signing key file that cannot be read is an error, never a reason to create a new key.
 
 ## Code style

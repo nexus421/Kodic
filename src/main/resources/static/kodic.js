@@ -1,5 +1,5 @@
 // The only script of Kodic. Passkey ceremonies for buttons with data-webauthn="login" or "register", the passkey
-// confirmation of forms with data-confirm="passkey" (app changes in the admin area), and copy buttons. The look follows one state: dispatch() changes data-state on the scene, render() only updates texts,
+// confirmation of forms and buttons with data-confirm="passkey" (step-up in the admin area), and copy buttons. The look follows one state: dispatch() changes data-state on the scene, render() only updates texts,
 // everything visible hangs on that attribute in kodic.css. No library, no build step, no innerHTML.
 "use strict";
 
@@ -106,10 +106,12 @@ function login(button) {
 
 async function register(button) {
     // Only the first-admin setup has these fields, the server ignores them elsewhere
-    const profile = document.getElementById("username")
+    const body = document.getElementById("username")
         ? { username: fieldValue("username"), displayName: fieldValue("displayName"), email: fieldValue("email") }
         : {};
-    const start = await postJson(button.dataset.start, profile);
+    // Admins confirm with an existing passkey before a new one is added
+    if (button.dataset.confirm === "passkey") body.confirmation = (await assertion("/admin/confirm/start", "/admin/confirm/finish", {})).confirmation;
+    const start = await postJson(button.dataset.start, body);
     const options = start.publicKey;
     countdown(options);
     options.challenge = base64UrlToBuffer(options.challenge);
