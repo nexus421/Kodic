@@ -134,6 +134,7 @@ class AppRoutesTest {
 
         assertEquals("/admin?notice=invite-revoked", client.post("/admin/invites/${invite.id}/revoke", admin).headers[HttpHeaders.Location])
         assertTrue(services.invites.openInvites().isEmpty())
+        assertEquals("/admin?notice=invite-not-found", client.post("/admin/invites/${invite.id}/revoke", admin).headers[HttpHeaders.Location])
     }
 
     @Test

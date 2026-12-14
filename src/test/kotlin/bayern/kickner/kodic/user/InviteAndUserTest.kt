@@ -129,6 +129,18 @@ class InviteAndUserTest {
     }
 
     @Test
+    fun `a new passkey link replaces the older one of the same user only`() {
+        val alice = users.createTestUser()
+        val bob = users.createTestUser("bob")
+        val first = invites.createAddPasskeyInvite(alice)
+        val other = invites.createAddPasskeyInvite(bob)
+        val second = invites.createAddPasskeyInvite(alice)
+        assertNull(invites.peek(first.token))
+        assertNotNull(invites.peek(second.token))
+        assertNotNull(invites.peek(other.token))
+    }
+
+    @Test
     fun `an open invite can be revoked`() {
         val issued = (invites.createNewUserInvite("tom", Profile("Tom"), isAdmin = false) as ResultOf2.Success).value
         val open = invites.openInvites().single()

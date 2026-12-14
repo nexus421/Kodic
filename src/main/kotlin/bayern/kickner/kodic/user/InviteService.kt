@@ -100,8 +100,14 @@ class InviteService(
         invite
     }
 
-    /** Creates an invite that adds a passkey to [user]. */
-    fun createAddPasskeyInvite(user: User): IssuedInvite = insert(InviteKind.AddPasskey(user))
+    /**
+     * Creates an invite that adds a passkey to [user]. Older passkey links of [user] stop working, so a new link is
+     * also the way to revoke one that went to the wrong person.
+     */
+    fun createAddPasskeyInvite(user: User): IssuedInvite = transaction(db) {
+        Invites.deleteWhere { (Invites.kind eq KIND_ADD_PASSKEY) and (Invites.userId eq user.id) and Invites.usedAt.isNull() }
+        insert(InviteKind.AddPasskey(user))
+    }
 
     /**
      * On first start (no user at all) deletes every open setup invite and creates exactly one new one for the

@@ -51,6 +51,7 @@ private val notices = mapOf(
     "admin-granted" to "The user is an admin now.",
     "admin-revoked" to "The user is no admin any more.",
     "invite-revoked" to "Invite revoked.",
+    "invite-not-found" to "Invite not found. It was used, revoked or has expired.",
     "app-updated" to "App saved.",
     "app-deleted" to "App deleted. Nobody can sign in to it with Kodic any more.",
     "app-not-found" to "App not found."

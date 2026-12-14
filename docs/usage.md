@@ -81,7 +81,8 @@ support RP-initiated logout send you to Kodic when you sign out in the app, Kodi
 ## Locked out
 
 A user who lost every passkey gets a passkey link from an admin. An admin who lost every passkey runs
-`recover=<username>` on the server, see [Deployment](deployment.md#command-line-tools).
+`recover=<username>` on the server, see [Deployment](deployment.md#command-line-tools). A new passkey link ends the
+older one of the same account.
 
 ## Switching from Pocket ID
 

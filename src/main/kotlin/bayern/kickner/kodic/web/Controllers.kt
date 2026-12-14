@@ -117,8 +117,10 @@ class AdminController(private val services: Services) {
 
         is AdminIntent.RevokeInvite -> {
             val revoked = services.invites.revoke(intent.inviteId)
-            if (revoked != null) audit.record(AuditAction.INVITE_REVOKED, actor = actor.username, target = revoked.username, ip = ip)
-            Outcome.Redirect("/admin?notice=invite-revoked")
+            if (revoked == null) Outcome.Redirect("/admin?notice=invite-not-found") else {
+                audit.record(AuditAction.INVITE_REVOKED, actor = actor.username, target = revoked.username, ip = ip)
+                Outcome.Redirect("/admin?notice=invite-revoked")
+            }
         }
 
         is AdminIntent.UpdateUser -> when (val result = services.users.update(intent.userId, intent.profile)) {
