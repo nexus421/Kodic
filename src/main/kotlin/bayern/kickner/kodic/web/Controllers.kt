@@ -170,6 +170,7 @@ class AdminController(private val services: Services) {
                 is ResultOf2.Success -> {
                     val user = result.value
                     if (before != null && before.isAdmin != user.isAdmin) {
+                        if (user.isAdmin) services.invites.deletePasskeyLinks(user.id)
                         audit.record(if (user.isAdmin) AuditAction.ADMIN_GRANTED else AuditAction.ADMIN_REVOKED, actor = actor.username, target = user.username, ip = ip)
                         services.notifier.send(KodicEvent.AdminRoleChanged(user.username, user.isAdmin, actor.username))
                     }

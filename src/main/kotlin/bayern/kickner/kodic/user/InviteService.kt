@@ -105,8 +105,16 @@ class InviteService(
      * also the way to revoke one that went to the wrong person.
      */
     fun createAddPasskeyInvite(user: User): IssuedInvite = transaction(db) {
-        Invites.deleteWhere { (Invites.kind eq KIND_ADD_PASSKEY) and (Invites.userId eq user.id) and Invites.usedAt.isNull() }
+        deletePasskeyLinks(user.id)
         insert(InviteKind.AddPasskey(user))
+    }
+
+    /**
+     * Deletes the open passkey links of [userId]. Called when the user becomes an admin: a link created without step-up
+     * for a normal user must not turn into a way to an admin passkey.
+     */
+    fun deletePasskeyLinks(userId: String): Int = transaction(db) {
+        Invites.deleteWhere { (Invites.kind eq KIND_ADD_PASSKEY) and (Invites.userId eq userId) and Invites.usedAt.isNull() }
     }
 
     /**

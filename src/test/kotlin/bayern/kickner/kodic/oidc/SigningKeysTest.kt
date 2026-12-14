@@ -116,6 +116,29 @@ class SigningKeysTest {
     }
 
     @Test
+    fun `a rotation never overwrites a change it could not read, and goes on once the file is fixed`() {
+        val server = open()
+        clock.advance(1.hours)
+        val cliKey = open().rotateNow().kid
+        val valid = Files.readAllBytes(file)
+        val changed = java.nio.file.attribute.FileTime.fromMillis(System.currentTimeMillis() + 5_000)
+        Files.writeString(file, "{ broken")
+        Files.setLastModifiedTime(file, changed)
+        server.reloadIfChanged()
+
+        clock.advance(89.days)
+        assertTrue(server.rotateIfDue().isEmpty(), "no rotation over a foreign change")
+        assertEquals("{ broken", Files.readString(file), "the file is left alone")
+
+        Files.write(file, valid)
+        Files.setLastModifiedTime(file, changed)
+        server.reloadIfChanged()
+        assertEquals(cliKey, server.active.keyID)
+        assertTrue(server.rotateIfDue().isNotEmpty(), "the fixed file rotates again")
+        assertTrue(Files.readString(file).contains(cliKey), "the key of the other process survives")
+    }
+
+    @Test
     fun `the single key file of earlier versions is taken over`() {
         val legacy = file.resolveSibling("signing-key.json")
         val key = RSAKeyGenerator(2048).keyUse(KeyUse.SIGNATURE).algorithm(JWSAlgorithm.RS256).keyID("old").generate()

@@ -105,7 +105,8 @@ sudo systemd-run --unit=kodic-cli --pty --wait --collect \
   admin who lost every passkey. Whoever can run it already has the server, so it opens no new door. It is logged in
   the audit log and sent by webhook.
 - `rotate-key` replaces the signing key at once, for example when a backup with the key leaked. The old key stays in
-  `/jwks` for a day, a running Kodic picks the new key up within a minute.
+  `/jwks` for a day, a running Kodic picks the new key up within a minute. If the service cannot read the new file
+  (another owner), its log says so, it keeps signing with the old key and leaves the file alone until it can read it.
 - `check` only validates the config.
 
 This `systemd-run` call is written from the systemd documentation and was not tried on a real server yet. Without

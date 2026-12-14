@@ -251,6 +251,22 @@ class AppRoutesTest {
     }
 
     @Test
+    fun `making a user an admin ends the passkey links created for the user before`(): Unit = testApplication {
+        val client = http()
+        val session = services.sessions.create(admin.id)
+        val sessionId = services.sessions.resolve(session)!!.id
+        val link = services.invites.createAddPasskeyInvite(alice)
+        val promoted = client.submitForm("/admin/users/${alice.id}/role", parameters {
+            append("role", "admin"); append("confirmation", services.confirmations.issue(sessionId))
+        }) {
+            header(HttpHeaders.Cookie, "$SESSION_COOKIE=$session")
+            header(HttpHeaders.Origin, origin)
+        }
+        assertEquals("/admin/users/${alice.id}?notice=admin-granted", promoted.headers[HttpHeaders.Location])
+        assertNull(services.invites.peek(link.token), "a link from before the promotion would give an admin passkey without step-up")
+    }
+
+    @Test
     fun `form posts from another origin are rejected`(): Unit = testApplication {
         val response = http().post("/admin/users/${alice.id}/disable", admin, from = "https://evil.example")
         assertEquals(HttpStatusCode.Forbidden, response.status)

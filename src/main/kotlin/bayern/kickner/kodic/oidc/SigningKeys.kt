@@ -77,6 +77,7 @@ class SigningKeys private constructor(
     @Volatile
     private var loadedModified: Long = modifiedTime(file)
     private var failedModified: Long? = null
+    private var refusedModified: Long? = null
 
     /** The key that signs now: the newest whose time has come. */
     val active: RSAKey get() = activeEntry(clock(), entries).key
@@ -92,7 +93,8 @@ class SigningKeys private constructor(
 
     /**
      * Creates the next key when the active one is due, marks replaced keys and removes keys whose grace is over.
-     * Cheap when nothing is due.
+     * Cheap when nothing is due. Changes nothing while the file holds a change of another process that this server
+     * could not read, see [reloadIfChanged].
      */
     @Synchronized
     fun rotateIfDue(): List<KeyChange> {
@@ -114,7 +116,11 @@ class SigningKeys private constructor(
         val (expired, kept) = updated.partition { it.retiredAt != null && now >= it.retiredAt + KEY_RETIREMENT_GRACE.inWholeMilliseconds }
         expired.forEach { changes += KeyChange.Removed(it.kid) }
 
-        if (kept != entries.sortedBy { it.activeFrom }) save(kept)
+        if (kept != entries.sortedBy { it.activeFrom }) {
+            // Another process (rotate-key) wrote a file this server could not read: never overwrite its keys
+            if (changedOutside()) return emptyList()
+            save(kept)
+        }
         return changes
     }
 
@@ -152,6 +158,18 @@ class SigningKeys private constructor(
     private fun publishedEntries(now: Long): List<Entry> =
         entries.filter { it.retiredAt == null || now < it.retiredAt + KEY_RETIREMENT_GRACE.inWholeMilliseconds }
             .sortedByDescending { it.activeFrom }
+
+    /** True when the file exists and was changed since this server last loaded or saved it. Warns once per change. */
+    private fun changedOutside(): Boolean {
+        if (Files.exists(file).not()) return false
+        val modified = modifiedTime(file)
+        if (modified == loadedModified) return false
+        if (modified != refusedModified) {
+            refusedModified = modified
+            warnLog { "Signing key file was changed by another process and cannot be read, scheduled rotation waits" }
+        }
+        return true
+    }
 
     private fun save(newEntries: List<Entry>) {
         write(file, newEntries)
