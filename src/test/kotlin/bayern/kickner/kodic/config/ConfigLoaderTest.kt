@@ -59,6 +59,14 @@ class ConfigLoaderTest {
     }
 
     @Test
+    fun `the webhook key leaves the machine only over https`() {
+        fun config(url: String) = parseConfig("""{ "issuer": "https://auth.example.com", "webhook": { "url": "$url", "apiKey": "k" } }""", "test")
+        assertContains((config("http://knot.example.com/hook") as ResultOf2.Failure).value, "webhook.url must use https")
+        assertIs<ResultOf2.Success<AppConfig>>(config("http://127.0.0.1:8080/hook"))
+        assertIs<ResultOf2.Success<AppConfig>>(config("https://knot.example.com/hook"))
+    }
+
+    @Test
     fun `http is fine for localhost`() {
         val result = parseConfig("""{ "issuer": "http://localhost:8090" }""", "test")
         assertIs<ResultOf2.Success<AppConfig>>(result)

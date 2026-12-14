@@ -34,8 +34,8 @@ sealed interface AccountIntent {
     /** Give the passkey [passkeyId] the name [label]. */
     data class Rename(val passkeyId: String, val label: String) : AccountIntent
 
-    /** Delete the passkey [passkeyId], never the last one. */
-    data class Remove(val passkeyId: String) : AccountIntent
+    /** Delete the passkey [passkeyId], never the last one, and end every session but [sessionId]. */
+    data class Remove(val passkeyId: String, val sessionId: String) : AccountIntent
 }
 
 /** Handles [AccountIntent]s of the signed-in user. */
@@ -52,6 +52,8 @@ class AccountController(private val services: Services) {
 
         is AccountIntent.Remove -> when (val result = services.passkeys.delete(user.id, intent.passkeyId)) {
             is ResultOf2.Success -> {
+                // A removed passkey may be a lost device, its sessions must not outlive it
+                services.sessions.revokeOthers(user.id, intent.sessionId)
                 services.audit.record(AuditAction.PASSKEY_REMOVED, actor = user.username, ip = ip, detail = result.value.label)
                 services.notifier.send(KodicEvent.PasskeyRemoved(user.username, result.value.label))
                 Outcome.Redirect("/account?notice=passkey-removed")

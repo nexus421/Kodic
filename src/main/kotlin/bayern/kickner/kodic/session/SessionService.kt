@@ -8,6 +8,7 @@ import bayern.kickner.kodic.user.User
 import bayern.kickner.kodic.user.toUser
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.core.greater
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
@@ -74,6 +75,11 @@ class SessionService(
     fun revoke(cookieValue: String?) {
         if (cookieValue.isNullOrBlank()) return
         transaction(db) { Sessions.deleteWhere { Sessions.tokenHash eq sha256Hex(cookieValue) } }
+    }
+
+    /** Ends every session of [userId] except [keepSessionId], e.g. after a passkey was removed. */
+    fun revokeOthers(userId: String, keepSessionId: String) {
+        transaction(db) { Sessions.deleteWhere { (Sessions.userId eq userId) and (Sessions.id neq keepSessionId) } }
     }
 
     /** Ends every session of [userId], e.g. when the account is disabled. */

@@ -57,8 +57,10 @@ internal fun validate(config: AppConfig): List<String> {
     if (config.sessionLifetimeHours !in 1..MAX_SESSION_LIFETIME_HOURS) issues += "sessionLifetimeHours must be between 1 and $MAX_SESSION_LIFETIME_HOURS"
 
     config.webhook?.let { webhook ->
-        val validUrl = runCatching { URI(webhook.url) }.getOrNull()?.scheme in setOf("http", "https")
-        if (validUrl.not()) issues += "webhook.url must be an http or https URL"
+        val url = runCatching { URI(webhook.url) }.getOrNull()
+        if (url?.scheme !in setOf("http", "https")) issues += "webhook.url must be an http or https URL"
+        // The API key travels in a header, plain http only where it never leaves the machine
+        else if (url?.scheme == "http" && isLoopback(url.host ?: "").not()) issues += "webhook.url must use https (http is only allowed for localhost)"
         if (webhook.apiKey.isBlank()) issues += "webhook.apiKey must not be blank"
         if (webhook.failedLoginWindowMinutes < 1) issues += "webhook.failedLoginWindowMinutes must be at least 1"
     }

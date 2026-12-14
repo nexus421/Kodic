@@ -17,7 +17,8 @@ other apps sign you in without asking. A passkey works from the same device, fro
 
 On **Account** you see your passkeys with where they come from and when they were last used. Keep at least two,
 on different devices: with one passkey Kodic shows a warning. Add one with a name and the button, rename one with
-the pencil, remove one with the bin. The last passkey cannot be removed.
+the pencil, remove one with the bin. Removing a passkey signs you out on every other device. The last passkey
+cannot be removed.
 
 ## Inviting people
 

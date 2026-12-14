@@ -50,9 +50,9 @@ Every field, with the webhook:
 
 ### Webhook
 
-`url` (KNot `/hook`), `apiKey` (sent as `X-API-Key`, never logged) and `failedLoginWindowMinutes` (default 15:
-failed logins are collected and reported once per window). Kodic retries a failed delivery three times with growing
-pauses. Messages never contain links, tokens or codes.
+`url` (KNot `/hook`, `https`, http only for localhost), `apiKey` (sent as `X-API-Key`, never logged) and
+`failedLoginWindowMinutes` (default 15: failed logins are collected and reported once per window). Kodic retries a
+failed delivery three times with growing pauses. Messages never contain links, tokens or codes.
 
 ## Fixed values
 

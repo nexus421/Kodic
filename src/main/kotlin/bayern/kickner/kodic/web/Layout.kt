@@ -41,7 +41,7 @@ import kotlinx.html.visit
 private val notices = mapOf(
     "passkey-added" to "Passkey added.",
     "passkey-renamed" to "Passkey renamed.",
-    "passkey-removed" to "Passkey removed.",
+    "passkey-removed" to "Passkey removed. You are signed out everywhere else.",
     "last-passkey" to "The last passkey of an account cannot be removed.",
     "logged-out" to "You are signed out.",
     "user-updated" to "User updated.",

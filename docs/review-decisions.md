@@ -129,3 +129,20 @@ Check here before raising a point again.
 - Decision: implemented
 - Reason: The config no longer holds client secrets (apps live in the database), the key file is signing-keys.json.
   The OAuthError factories, the error cases and the webhook events got one line of KDoc each, as CLAUDE.md asks.
+
+## 2026-12-14 – Hardening: sessions after passkey removal, webhook over http, silent key reload failure
+- Source: private review "Kodic-pruefung-2026-12-14", section 5 (hardening)
+- Location: src/main/kotlin/bayern/kickner/kodic/web/Controllers.kt:53, src/main/kotlin/bayern/kickner/kodic/config/ConfigLoader.kt:60, src/main/kotlin/bayern/kickner/kodic/oidc/SigningKeys.kt:132
+- Decision: implemented
+- Reason: Removing a passkey (often a lost device) now ends every other session of the account. The webhook URL must
+  be https except for localhost, the API key travels in a header. A key file that changed but cannot be read is
+  logged once and retried, instead of being remembered as loaded and ignored without a word.
+
+## 2026-12-14 – Hardening not done
+- Source: private review "Kodic-pruefung-2026-12-14", section 5 (hardening)
+- Location: various
+- Decision: rejected
+- Reason: Low value for a small homelab. PKCE hint set by anonymous /authorize calls (only a misleading hint for the
+  admin), file permissions outside systemd (the unit sets them), Chromium with system packages in the release job,
+  429 answers not audited, no length limit for nonce and state (needs a session), control characters in passkey
+  labels (own account only), and same-site neighbour hosts telling whether someone is signed in or an admin.

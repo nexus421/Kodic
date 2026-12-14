@@ -69,7 +69,7 @@ fun Route.accountRoutes(services: Services) {
 
     post("/account/passkeys/{id}/delete") {
         val session = call.formSession(services) ?: return@post
-        val intent = AccountIntent.Remove(call.parameters["id"].orEmpty())
+        val intent = AccountIntent.Remove(call.parameters["id"].orEmpty(), session.id)
         call.respondOutcome(services.accountController.handle(intent, session.user, services.addressOf(call)))
     }
 }

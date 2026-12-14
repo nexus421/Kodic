@@ -126,6 +126,21 @@ class AppRoutesTest {
     }
 
     @Test
+    fun `removing a passkey ends the other sessions of the account`(): Unit = testApplication {
+        val client = http()
+        val extra = services.passkeys.add(alice.id, fakeRegistration(), "Lost phone")
+        val here = services.sessions.create(alice.id)
+        val elsewhere = services.sessions.create(alice.id)
+        val response = client.submitForm("/account/passkeys/${extra.id}/delete", parameters {}) {
+            header(HttpHeaders.Cookie, "$SESSION_COOKIE=$here")
+            header(HttpHeaders.Origin, origin)
+        }
+        assertEquals("/account?notice=passkey-removed", response.headers[HttpHeaders.Location])
+        assertNull(services.sessions.resolve(elsewhere))
+        assertEquals(alice.id, services.sessions.resolve(here)?.user?.id)
+    }
+
+    @Test
     fun `admin pages are only for admins`(): Unit = testApplication {
         val client = http()
         listOf("/admin", "/admin/apps", "/admin/apps/new", "/admin/apps/app", "/admin/activity", "/admin/users/${alice.id}").forEach {

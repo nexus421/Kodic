@@ -2,6 +2,7 @@ package bayern.kickner.kodic.oidc
 
 import bayern.kickner.kodic.ResultOf2
 import bayern.kickner.klogger.infoLog
+import bayern.kickner.klogger.warnLog
 import com.nimbusds.jose.JWSAlgorithm
 import com.nimbusds.jose.jwk.JWKSet
 import com.nimbusds.jose.jwk.KeyUse
@@ -75,6 +76,7 @@ class SigningKeys private constructor(
 
     @Volatile
     private var loadedModified: Long = modifiedTime(file)
+    private var failedModified: Long? = null
 
     /** The key that signs now: the newest whose time has come. */
     val active: RSAKey get() = activeEntry(clock(), entries).key
@@ -132,11 +134,19 @@ class SigningKeys private constructor(
     fun reloadIfChanged() {
         val modified = modifiedTime(file)
         if (modified == loadedModified) return
-        loadedModified = modified
-        val result = read(file)
-        if (result is ResultOf2.Success) {
-            entries = result.value
-            infoLog { "Signing keys reloaded, ${result.value.size} key(s)" }
+        when (val result = read(file)) {
+            is ResultOf2.Success -> {
+                loadedModified = modified
+                entries = result.value
+                infoLog { "Signing keys reloaded, ${result.value.size} key(s)" }
+            }
+
+            // Not remembered as loaded, so a fixed file (for example its owner) is picked up on the next run
+            is ResultOf2.Failure -> if (modified != failedModified) {
+                failedModified = modified
+                // The parser quotes the file after "JSON input", which may hold key material
+                warnLog { "Signing key file changed but cannot be read, still signing with the old key: ${result.value.substringBefore("JSON input").trim()}" }
+            }
         }
     }
 

@@ -87,6 +87,26 @@ class SigningKeysTest {
     }
 
     @Test
+    fun `an unreadable change is retried, not remembered as loaded`() {
+        val server = open()
+        val before = server.active.keyID
+        clock.advance(1.hours)
+        val created = open().rotateNow()
+        val valid = Files.readAllBytes(file)
+        val changed = java.nio.file.attribute.FileTime.fromMillis(System.currentTimeMillis() + 5_000)
+
+        Files.writeString(file, "{ broken")
+        Files.setLastModifiedTime(file, changed)
+        server.reloadIfChanged()
+        assertEquals(before, server.active.keyID, "keeps signing with the old key")
+
+        Files.write(file, valid)
+        Files.setLastModifiedTime(file, changed)
+        server.reloadIfChanged()
+        assertEquals(created.kid, server.active.keyID, "the fixed file is picked up with the same time")
+    }
+
+    @Test
     fun `the single key file of earlier versions is taken over`() {
         val legacy = file.resolveSibling("signing-key.json")
         val key = RSAKeyGenerator(2048).keyUse(KeyUse.SIGNATURE).algorithm(JWSAlgorithm.RS256).keyID("old").generate()
