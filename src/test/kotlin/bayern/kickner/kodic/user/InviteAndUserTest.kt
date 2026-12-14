@@ -4,7 +4,9 @@ import bayern.kickner.kodic.TestClock
 import bayern.kickner.kodic.createTestUser
 import bayern.kickner.kodic.fakeRegistration
 import bayern.kickner.kodic.passkey.PasskeyError
+import bayern.kickner.kodic.passkey.MAX_LABEL_LENGTH
 import bayern.kickner.kodic.passkey.PasskeyRepository
+import bayern.kickner.kodic.passkey.cleanPasskeyLabel
 import bayern.kickner.kodic.tempDatabase
 import bayern.kickner.kodic.ResultOf2
 import kotlin.test.Test
@@ -109,6 +111,15 @@ class InviteAndUserTest {
         val bert = users.createTestUser("bert")
         val long = "a".repeat(250) + "@example.com"
         assertEquals(UserError.InvalidEmail, (users.update(bert.id, Profile("B", long)) as ResultOf2.Failure).value)
+    }
+
+    @Test
+    fun `audit and storage use the same passkey label`() {
+        val alice = users.createTestUser()
+        val label = "  " + "x".repeat(300) + " "
+        assertEquals(cleanPasskeyLabel(label), passkeys.add(alice.id, fakeRegistration(), label).label)
+        assertEquals(MAX_LABEL_LENGTH, cleanPasskeyLabel(label).length)
+        assertEquals("Passkey", cleanPasskeyLabel("   "))
     }
 
     @Test

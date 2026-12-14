@@ -17,6 +17,9 @@ import java.util.UUID
 /** Longest passkey label. */
 const val MAX_LABEL_LENGTH = 64
 
+/** A passkey label as it is stored: trimmed, at most [MAX_LABEL_LENGTH] characters, "Passkey" when empty. */
+fun cleanPasskeyLabel(label: String): String = label.trim().take(MAX_LABEL_LENGTH).ifEmpty { "Passkey" }
+
 /** A passkey as shown on the account page. Key material stays in the repository. */
 data class Passkey(
     val id: String,
@@ -49,7 +52,7 @@ class PasskeyRepository(private val db: Database, private val clock: () -> Long 
 
     /** Stores [registration] for [userId] under [label]. */
     fun add(userId: String, registration: VerifiedRegistration, label: String): Passkey = transaction(db) {
-        val passkey = Passkey(UUID.randomUUID().toString(), userId, cleanLabel(label), registration.backedUp, registration.transports, clock(), null)
+        val passkey = Passkey(UUID.randomUUID().toString(), userId, cleanPasskeyLabel(label), registration.backedUp, registration.transports, clock(), null)
         Passkeys.insert {
             it[Passkeys.id] = passkey.id
             it[Passkeys.userId] = userId
@@ -83,7 +86,7 @@ class PasskeyRepository(private val db: Database, private val clock: () -> Long 
 
     /** Renames a passkey of [userId]. False when it does not belong to that user or the label stays the same. */
     fun rename(userId: String, passkeyId: String, label: String): Boolean = transaction(db) {
-        val clean = cleanLabel(label)
+        val clean = cleanPasskeyLabel(label)
         Passkeys.update({ (Passkeys.id eq passkeyId) and (Passkeys.userId eq userId) and (Passkeys.label neq clean) }) {
             it[Passkeys.label] = clean
         } == 1
@@ -108,8 +111,6 @@ class PasskeyRepository(private val db: Database, private val clock: () -> Long 
             }
         }
     }
-
-    private fun cleanLabel(label: String) = label.trim().take(MAX_LABEL_LENGTH).ifEmpty { "Passkey" }
 
     private fun ResultRow.toPasskey() = Passkey(
         id = this[Passkeys.id],

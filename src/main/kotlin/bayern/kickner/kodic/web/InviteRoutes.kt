@@ -3,6 +3,7 @@ package bayern.kickner.kodic.web
 import bayern.kickner.kodic.ResultOf2
 import bayern.kickner.kodic.audit.AuditAction
 import bayern.kickner.kodic.notify.KodicEvent
+import bayern.kickner.kodic.passkey.cleanPasskeyLabel
 import bayern.kickner.kodic.security.sha256Hex
 import bayern.kickner.kodic.user.InviteKind
 import bayern.kickner.kodic.user.SetupProfile
@@ -68,7 +69,7 @@ fun Route.inviteRoutes(services: Services) {
             is ResultOf2.Success -> {
                 val user = redeemed.value
                 val ip = services.addressOf(call)
-                val passkeyLabel = label.trim().ifBlank { "Passkey" }
+                val passkeyLabel = cleanPasskeyLabel(label)
                 if (invite?.kind is InviteKind.AddPasskey) {
                     services.audit.record(AuditAction.PASSKEY_ADDED, actor = user.username, ip = ip, detail = "$passkeyLabel, from a passkey link")
                     services.notifier.send(KodicEvent.PasskeyAdded(user.username, passkeyLabel))

@@ -107,3 +107,10 @@ Check here before raising a point again.
 - Decision: implemented
 - Reason: The cleanup deleted used codes at their 60 second expiry, so a later replay was "unknown" and neither
   revoked the first token nor reached the audit log. Used codes now stay as long as an access token lives.
+
+## 2026-12-14 – Passkey link audits the raw label
+- Source: private review "Kodic-pruefung-2026-12-14", point C5
+- Location: src/main/kotlin/bayern/kickner/kodic/web/InviteRoutes.kt:71
+- Decision: implemented
+- Reason: Audit and webhook got the label as typed, the database the cleaned one (64 characters). Both now use
+  cleanPasskeyLabel, so log and account page show the same name.
