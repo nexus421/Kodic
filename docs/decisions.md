@@ -52,7 +52,8 @@ Short list of what was decided and why. Reviews do not report these again. The r
   on success the sun rises behind the horizon, melts into the button and lifts it off. On phones the button sits on
   the horizon within thumb reach.
 - **Passkey dialog timeout 60 s**, sent with every ceremony, so the countdown ring matches what the browser does.
-  The server keeps a ceremony 5 minutes.
+  The server keeps a ceremony 5 minutes, one running registration per account or invite: a new start ends the
+  older one.
 - **`Referrer-Policy: same-origin`**, not `no-referrer`: with `no-referrer` browsers send `Origin: null` on form posts
   and the origin check would reject them.
 - **The logout page allows the app's registered target in `form-action`**: browsers apply `form-action` to the

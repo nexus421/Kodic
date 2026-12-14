@@ -31,6 +31,11 @@ class CeremonyStore<T : Any>(
         return id
     }
 
+    /** Removes every entry whose value matches [predicate], expired or not. */
+    fun removeIf(predicate: (T) -> Boolean) {
+        entries.values.removeIf { predicate(it.value) }
+    }
+
     /** Removes and returns the value for [id], `null` when unknown or expired. Each ID works only once. */
     fun take(id: String): T? {
         val entry = entries.remove(id) ?: return null

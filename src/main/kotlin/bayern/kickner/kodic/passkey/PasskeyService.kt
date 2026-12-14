@@ -94,7 +94,10 @@ class PasskeyService(
     private val confirmations: CeremonyStore<Pair<AssertionRequest, String>> = CeremonyStore(CEREMONY_TTL)
 ) {
 
-    /** Starts creating a passkey for [identity]. Existing passkeys of the user are excluded by the library. */
+    /**
+     * Starts creating a passkey for [identity]. Existing passkeys of the user are excluded by the library. A new start
+     * ends the running registration of the same [binding], so one account or invite holds at most one entry.
+     */
     fun startRegistration(identity: PendingIdentity, binding: String): CeremonyStart {
         val user = UserIdentity.builder()
             .name(identity.username)
@@ -108,6 +111,7 @@ class PasskeyService(
         val options = relyingParty.startRegistration(
             StartRegistrationOptions.builder().user(user).authenticatorSelection(selection).timeout(PASSKEY_TIMEOUT.inWholeMilliseconds).build()
         )
+        registrations.removeIf { it.binding == binding }
         val ceremonyId = registrations.put(RegistrationCeremony(options, identity, binding))
         return CeremonyStart(ceremonyId, options.toCredentialsCreateJson())
     }

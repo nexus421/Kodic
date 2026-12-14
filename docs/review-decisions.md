@@ -50,3 +50,12 @@ Check here before raising a point again.
 - Reason: Only signed-in users can grow the log (anonymous visitors cannot), which is acceptable for a homelab.
   The page number is capped so a huge page no longer throws (C1). Reading the log line by line and a rate limit
   on /authorize were left out, the memory limit is listed under "Known limits" in docs/security.md.
+
+## 2026-12-14 – Passkey registrations without a quota
+- Source: private review "Kodic-pruefung-2026-12-14", point S7
+- Location: src/main/kotlin/bayern/kickner/kodic/passkey/PasskeyService.kt:98, src/main/kotlin/bayern/kickner/kodic/passkey/CeremonyStore.kt
+- Decision: implemented (reduced)
+- Reason: A new registration start ends the running one of the same account or invite, so one user can no longer
+  fill the shared store and push out other people's invites. Left out: a maximum number of passkeys per account
+  and the 1023 byte credential ID limit (WebAuthn level 3 section 7.1 step 25, a SHOULD). Real authenticators
+  stay far below it, only a forged authenticator with an own account could send longer IDs.
