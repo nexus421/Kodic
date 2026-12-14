@@ -170,3 +170,19 @@ Check here before raising a point again.
 - Decision: implemented
 - Reason: The avatar set its size in a style attribute, which style-src 'self' blocks: the profile avatar was 34 px
   instead of 68 px and every page logged CSP violations. The size is a CSS class now, the CSP stays strict.
+
+## 2026-12-14 – Token rate limit counts the app server's address
+- Source: private review "Kodic-pruefung-2026-12-14", point N4 (not proven)
+- Location: src/main/kotlin/bayern/kickner/kodic/web/OidcRoutes.kt:98
+- Decision: rejected
+- Reason: Only availability, for one minute, and only if an app passes codes from forged callbacks to /token without
+  checking state first. Good OIDC libraries do not. Not worth moving the limit for a homelab.
+
+## 2026-12-14 – Environment dependent points of the review
+- Source: private review "Kodic-pruefung-2026-12-14", points N2, N3, N5, N6 (not proven)
+- Location: web/CallSupport.kt:47 (N2), the session cookie parsing of Ktor (N3), oidc/SigningKeys.kt (N5), gradle.lockfile (N6)
+- Decision: N2, N3, N6 rejected, N5 implemented with the hardening of SigningKeys.reloadIfChanged
+- Reason: N2 needs a proxy that appends its own X-Forwarded-For line instead of extending the existing one. N3 needs
+  a browser that stores a cookie name with control characters, a proxy that passes it and a foreign site under the
+  same parent domain. N6 needs someone other than the author to write to maven.kickner.bayern. N5 is covered: an
+  unreadable key file is logged and retried now.
