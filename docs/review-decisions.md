@@ -100,3 +100,10 @@ Check here before raising a point again.
   Exposed. The config check rejects an issuer with an uppercase host or the default port, which would pass and
   then fail every origin check, because browsers send the origin lowercase and without the default port. The
   varchar columns stay: SQLite ignores their length, but Exposed enforces it as a last limit.
+
+## 2026-12-14 – Used codes deleted after 60 s, late replay revokes nothing
+- Source: private review "Kodic-pruefung-2026-12-14", point C2
+- Location: src/main/kotlin/bayern/kickner/kodic/maintenance/CleanupJob.kt:53
+- Decision: implemented
+- Reason: The cleanup deleted used codes at their 60 second expiry, so a later replay was "unknown" and neither
+  revoked the first token nor reached the audit log. Used codes now stay as long as an access token lives.

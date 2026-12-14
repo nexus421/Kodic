@@ -9,7 +9,8 @@ Kodic decides who may enter every app behind it. This page says what it protects
 - **Authorization code flow with PKCE `S256`**, required by default. `plain` is always rejected. PKCE can only be switched
   off for an app with its own server (and secret), a challenge it sends anyway is still checked. A verifier without challenge is
   rejected (downgrade).
-- **Codes** live 60 seconds and work once. A replayed code revokes every token issued with it and is logged.
+- **Codes** live 60 seconds and work once. A replayed code revokes every token issued with it and is logged. A used
+  code is kept as long as its access tokens, so a late replay is caught as well.
 - **Redirect URIs** match exactly. An unknown client or redirect URI gets an error page, never a redirect. They
   use https, http only for localhost, or a native app's own scheme, never `javascript`, `data`, `vbscript` or `file`.
   `iss` is part of every authorization response (RFC 9207).

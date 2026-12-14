@@ -15,6 +15,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import bayern.kickner.kodic.config.ACCESS_TOKEN_LIFETIME
+import org.jetbrains.exposed.v1.core.and
+import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
@@ -24,13 +27,15 @@ import kotlin.time.Duration.Companion.minutes
 
 /**
  * Deletes expired codes, tokens, sessions and invites, removes audit files past their retention and lets
- * [failedLogins] send its report. Runs every [interval] in the scope given to [start].
+ * [failedLogins] send its report. Runs every [interval] in the scope given to [start]. A used code stays
+ * [usedCodeRetention] past its expiry, as long as its access tokens live, so a late replay still revokes them.
  */
 class CleanupJob(
     private val db: Database,
     private val failedLogins: FailedLoginAggregator,
     private val audit: AuditLog,
     private val interval: Duration = 1.minutes,
+    private val usedCodeRetention: Duration = ACCESS_TOKEN_LIFETIME,
     private val clock: () -> Long = System::currentTimeMillis
 ) {
 
@@ -50,7 +55,8 @@ class CleanupJob(
         audit.prune()
         val now = clock()
         val deleted = transaction(db) {
-            AuthCodes.deleteWhere { AuthCodes.expiresAt less now } +
+            AuthCodes.deleteWhere { AuthCodes.usedAt.isNull() and (AuthCodes.expiresAt less now) } +
+                AuthCodes.deleteWhere { AuthCodes.expiresAt less now - usedCodeRetention.inWholeMilliseconds } +
                 AccessTokens.deleteWhere { AccessTokens.expiresAt less now } +
                 Sessions.deleteWhere { Sessions.expiresAt less now } +
                 Invites.deleteWhere { Invites.expiresAt less now }
