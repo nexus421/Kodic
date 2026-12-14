@@ -18,6 +18,12 @@ class AuditLogTest {
     private val log = AuditLog(directory, clock.function)
 
     @Test
+    fun `a broken surrogate in a detail does not lose the entry`() {
+        log.record(AuditAction.PASSKEY_ADDED, actor = "alice", detail = "Phone \ud83d")
+        assertEquals("Phone ?", log.query().entries.single().detail)
+    }
+
+    @Test
     fun `entries come back newest first, filtered and paged`() {
         log.record(AuditAction.LOGIN, actor = "alice", ip = "198.51.100.4")
         clock.advance(1.minutes)

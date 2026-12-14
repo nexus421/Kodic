@@ -144,7 +144,9 @@ class AuditLog(
         runCatching {
             Files.createDirectories(directory)
             val file = directory.resolve("audit-${fileMonth.format(now.atZone(ZoneOffset.UTC))}.jsonl")
-            Files.writeString(file, json.encodeToString(AuditEntry.serializer(), entry) + "\n", StandardOpenOption.CREATE, StandardOpenOption.APPEND)
+            // toByteArray replaces a broken surrogate (half an emoji) with "?", writeString would throw and lose the entry
+            val line = json.encodeToString(AuditEntry.serializer(), entry) + "\n"
+            Files.write(file, line.toByteArray(Charsets.UTF_8), StandardOpenOption.CREATE, StandardOpenOption.APPEND)
         }.onFailure { errorLog("Audit entry ${action.name} could not be written", it) }
     }
 

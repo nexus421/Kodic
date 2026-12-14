@@ -27,3 +27,11 @@ Check here before raising a point again.
 - Reason: The account page now shows only entries since the account was created, so a reused username does not see
   the history of the deleted account. Admin actions on the account stay visible, so users know when their account
   was changed, but without the admin's address.
+
+## 2026-12-14 – Broken surrogate in a label loses the audit entry
+- Source: private review "Kodic-pruefung-2026-12-14", point S4
+- Location: src/main/kotlin/bayern/kickner/kodic/audit/AuditLog.kt:147
+- Decision: implemented
+- Reason: Files.writeString throws on an unpaired surrogate (for example an emoji cut in half by take(64)), so the
+  entry was lost while the action went through. The line is now written as UTF-8 bytes, which turn a broken
+  surrogate into "?". Cutting labels at code point borders was left out, the fix makes it unnecessary.
