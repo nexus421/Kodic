@@ -153,7 +153,8 @@ class AuditLog(
     /** The entries that pass [filter], newest first, cut into pages of [pageSize]. */
     fun query(filter: AuditFilter = AuditFilter(), page: Int = 0, pageSize: Int = AUDIT_PAGE_SIZE): AuditPage {
         val matching = readAll().filter(filter::matches)
-        val safePage = page.coerceAtLeast(0)
+        // A page past the end is capped, so page * pageSize cannot overflow
+        val safePage = page.coerceIn(0, matching.size / pageSize)
         val entries = matching.drop(safePage * pageSize).take(pageSize)
         return AuditPage(entries, matching.size, safePage, pageSize)
     }

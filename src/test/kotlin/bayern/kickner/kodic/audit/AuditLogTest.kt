@@ -18,6 +18,15 @@ class AuditLogTest {
     private val log = AuditLog(directory, clock.function)
 
     @Test
+    fun `a page far past the end is capped instead of an overflow`() {
+        log.record(AuditAction.LOGIN, actor = "alice")
+        val page = log.query(page = 100_000_000)
+        assertEquals(0, page.page)
+        assertEquals(1, page.entries.size)
+        assertFalse(page.hasOlder)
+    }
+
+    @Test
     fun `a broken surrogate in a detail does not lose the entry`() {
         log.record(AuditAction.PASSKEY_ADDED, actor = "alice", detail = "Phone \ud83d")
         assertEquals("Phone ?", log.query().entries.single().detail)

@@ -70,6 +70,9 @@ Kodic decides who may enter every app behind it. This page says what it protects
 ## Known limits
 
 - One process, one SQLite file. No high availability by design.
+- The audit log is read whole for every activity view. A signed-in user who signs in to apps in a loop can grow it
+  until reading it runs Kodic out of memory. Kodic expects a few users who trust each other, anonymous visitors
+  cannot do this.
 - Quantum computers would threaten RSA and the elliptic curves of passkeys, but signatures only matter at the moment
   they are checked. SHA-256 stays strong enough. Kodic will follow once browsers and apps support quantum-safe
   signatures.

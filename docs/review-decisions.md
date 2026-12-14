@@ -42,3 +42,11 @@ Check here before raising a point again.
 - Decision: implemented
 - Reason: "HTTP://host/cb" passed as a custom scheme and skipped the https rule. Schemes are now compared in
   lowercase, and javascript, data, vbscript and file are rejected. Custom schemes of native apps stay allowed.
+
+## 2026-12-14 – Audit log read whole into memory, page number overflow
+- Source: private review "Kodic-pruefung-2026-12-14", points S5 and C1
+- Location: src/main/kotlin/bayern/kickner/kodic/audit/AuditLog.kt:152-177
+- Decision: implemented (reduced)
+- Reason: Only signed-in users can grow the log (anonymous visitors cannot), which is acceptable for a homelab.
+  The page number is capped so a huge page no longer throws (C1). Reading the log line by line and a rate limit
+  on /authorize were left out, the memory limit is listed under "Known limits" in docs/security.md.
