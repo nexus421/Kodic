@@ -28,7 +28,9 @@ fun Route.accountRoutes(services: Services) {
         val state = AccountState(
             user = user,
             passkeys = services.passkeys.listForUser(user.id),
-            activity = services.audit.query(AuditFilter(user = user.username), pageSize = ACCOUNT_ACTIVITY).entries,
+            // Only this account's history, not that of a deleted one with the same name, and no admin's address
+            activity = services.audit.query(AuditFilter(user = user.username, since = user.createdAt), pageSize = ACCOUNT_ACTIVITY).entries
+                .map { if (it.actor == user.username) it else it.copy(ip = null) },
             now = services.clock()
         )
         call.respondAppPage("Account", user, Section.ACCOUNT, notice = noticeText(call.request.queryParameters["notice"])) { accountView(state) }

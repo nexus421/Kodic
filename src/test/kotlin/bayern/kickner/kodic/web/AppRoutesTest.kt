@@ -28,6 +28,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.hours
 
 class AppRoutesTest {
 
@@ -94,6 +95,22 @@ class AppRoutesTest {
         assertContains(body, "Only one passkey")
         assertContains(body, "Phone")
         assertFalse(body.contains("href=\"/admin\""), "no admin navigation for users")
+    }
+
+    @Test
+    fun `the account activity hides older accounts of the same name and the admin's address`(): Unit = testApplication {
+        clock.advance((-1).hours)
+        services.audit.record(AuditAction.PASSKEY_ADDED, actor = "alice", ip = "198.51.100.23", detail = "Old phone")
+        clock.advance(1.hours)
+        services.audit.record(AuditAction.USER_UPDATED, actor = "root", target = "alice", ip = "203.0.113.50")
+        services.audit.record(AuditAction.PASSKEY_ADDED, actor = "alice", ip = "192.0.2.7", detail = "Tablet")
+
+        val body = http().page("/account", alice).bodyAsText()
+        assertContains(body, "Tablet")
+        assertContains(body, "192.0.2.7")
+        assertContains(body, AuditAction.USER_UPDATED.text)
+        assertFalse(body.contains("203.0.113.50"), "no admin address")
+        assertFalse(body.contains("Old phone"), "no history from before the account")
     }
 
     @Test

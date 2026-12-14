@@ -19,3 +19,11 @@ Check here before raising a point again.
 - Reason: Tokens and codes are already rejected while the user is disabled. Re-enabling within the 60 minute token
   lifetime makes them valid again, which is harmless for a homelab. The docs and KDoc now say "rejected while
   disabled" instead of "revoked".
+
+## 2026-12-14 – Account page shows foreign audit data
+- Source: private review "Kodic-pruefung-2026-12-14", point S3
+- Location: src/main/kotlin/bayern/kickner/kodic/web/AccountRoutes.kt:31
+- Decision: implemented
+- Reason: The account page now shows only entries since the account was created, so a reused username does not see
+  the history of the deleted account. Admin actions on the account stay visible, so users know when their account
+  was changed, but without the admin's address.

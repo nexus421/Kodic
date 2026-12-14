@@ -73,6 +73,9 @@ so.
 key changes and problems such as failed sign-ins, denied access or a replayed code. Filter by user, event, app and
 period, the filter is part of the link. Entries are kept for 90 days.
 
+The account page shows each user the latest entries about their own account since it was created. Admin actions
+on it appear there without the admin's address.
+
 ## Signing out
 
 The icon top right signs you out of Kodic. Apps keep their own session until you sign out there. Apps that
