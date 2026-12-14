@@ -18,7 +18,7 @@ Kodic decides who may enter every app behind it. This page says what it protects
 - **`acr` and `amr` in every ID token** ("phr", `["pop", "mfa"]`): apps can see that the sign-in was a passkey with
   user verification.
 - **Tokens are stored as SHA-256 hashes only**: sessions, codes, access tokens, invites, client secrets. A copy of the database holds
-  no usable token. Access tokens are opaque and revoked at once when a user is disabled or deleted.
+  no usable token. Access tokens are opaque, deleted with their user and rejected while the user is disabled.
 - **Sessions** last 12 hours by default, at most 24, and are replaced on every login (no session fixation). The
   cookie is `__Host-kodic_session`, `Secure`, `HttpOnly`, `SameSite=Lax`.
 - **Every form post and passkey call** must carry the issuer's `Origin` (CSRF protection).

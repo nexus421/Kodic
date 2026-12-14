@@ -23,7 +23,8 @@ data class ResolvedAccessToken(val user: User, val clientId: String, val scopes:
 
 /**
  * Opaque access tokens. Apps only use them for `/userinfo`, so a database lookup is cheap enough and every token
- * can be revoked at once (user disabled or deleted, code replayed).
+ * can be stopped at once: rejected while the user is disabled, deleted with the user, revoked when its code is
+ * replayed.
  */
 class AccessTokenRepository(
     private val db: Database,

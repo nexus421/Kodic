@@ -11,3 +11,11 @@ Check here before raising a point again.
   went to the wrong person. Revoke reports "invite-not-found" when nothing was revoked. Not done, on purpose for a
   small homelab: deleting open links on redeem and on disable, and listing open passkey links in the UI. A misused
   link still shows up as PASSKEY_ADDED in the audit log and the webhook.
+
+## 2026-12-14 – Disabling a user does not revoke access tokens
+- Source: private review "Kodic-pruefung-2026-12-14", point S2
+- Location: docs/security.md:21, src/main/kotlin/bayern/kickner/kodic/user/UserRepository.kt:157
+- Decision: implemented (docs only)
+- Reason: Tokens and codes are already rejected while the user is disabled. Re-enabling within the 60 minute token
+  lifetime makes them valid again, which is harmless for a homelab. The docs and KDoc now say "rejected while
+  disabled" instead of "revoked".
