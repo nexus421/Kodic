@@ -25,6 +25,15 @@ dependencyLocking {
     lockAllConfigurations()
 }
 
+// Version ranges of libraries (Yubico allows httpclient5 [5.0.0,6)) would otherwise resolve to pre-releases.
+// Only released versions are used, see CLAUDE.md.
+val preRelease = Regex("(?i)[.-](alpha|beta|rc|m)\\d*($|[.-])")
+configurations.configureEach {
+    resolutionStrategy.componentSelection.all {
+        if (preRelease.containsMatchIn(candidate.version)) reject("pre-release")
+    }
+}
+
 dependencies {
     implementation("bayern.kickner:Klogger:0.5.0")
 

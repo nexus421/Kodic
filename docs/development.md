@@ -74,7 +74,8 @@ version in `build.gradle.kts` run:
 ./gradlew dependencies --write-locks
 ```
 
-Always take the newest released version, checked on Maven Central. A Gradle update also needs the new
+Always take the newest released version, checked on Maven Central. The build rejects alpha, beta, RC and milestone
+versions, so version ranges of libraries cannot pull them in either. A Gradle update also needs the new
 `distributionSha256Sum` in `gradle/wrapper/gradle-wrapper.properties`.
 
 ## Icons

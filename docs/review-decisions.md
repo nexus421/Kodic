@@ -114,3 +114,11 @@ Check here before raising a point again.
 - Decision: implemented
 - Reason: Audit and webhook got the label as typed, the database the cleaned one (64 characters). Both now use
   cleanPasskeyLabel, so log and account page show the same name.
+
+## 2026-12-14 – Pre-release libraries at runtime
+- Source: private review "Kodic-pruefung-2026-12-14", point C9
+- Location: build.gradle.kts, gradle.lockfile
+- Decision: implemented
+- Reason: Yubico's range httpclient5 [5.0.0,6) resolved to 5.7-beta1 with httpcore5 5.5-beta4. The build now rejects
+  pre-release versions, the rewritten lock has httpclient5 5.6.6 and httpcore5 5.4.4. Rewriting the lock also moved
+  Jackson from 2.23.0 to 2.23.1. No CI grep, the build rule is enough.
