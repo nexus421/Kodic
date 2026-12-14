@@ -35,3 +35,6 @@ Thumbs.db
 ### Logs and dumps ###
 *.log
 hs_err_pid*.log
+
+### Private notes and reviews ###
+private/
