@@ -60,6 +60,10 @@ class ClientRepositoryTest {
         assertEquals(ClientError.NoRedirectUri, problem(dirl.copy(redirectUris = listOf("", " "))))
         assertContains(problem(dirl.copy(redirectUris = listOf("http://dirl.example.com/cb"))).message, "must use https")
         assertContains(problem(dirl.copy(redirectUris = listOf("https://dirl.example.com/cb#x"))).message, "fragment")
+        assertContains(problem(dirl.copy(redirectUris = listOf("HTTP://dirl.example.com/cb"))).message, "must use https")
+        listOf("javascript:alert(1)", "data:text/html,x", "VBScript:x", "file:///etc/passwd").forEach {
+            assertContains(problem(dirl.copy(redirectUris = listOf(it))).message, "must not use")
+        }
         assertContains(problem(dirl.copy(redirectUris = listOf("/auth/callback"))).message, "full address")
         assertEquals(ClientError.InvalidGroup, problem(dirl.copy(allowedGroups = setOf("Bad Group"))))
         assertIs<ResultOf2.Success<ClientWithSecret>>(clients.create(dirl.copy(redirectUris = listOf("http://127.0.0.1:9000/cb", "app.dirl:/cb")), true))

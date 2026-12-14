@@ -35,3 +35,10 @@ Check here before raising a point again.
 - Reason: Files.writeString throws on an unpaired surrogate (for example an emoji cut in half by take(64)), so the
   entry was lost while the action went through. The line is now written as UTF-8 bytes, which turn a broken
   surrogate into "?". Cutting labels at code point borders was left out, the fix makes it unnecessary.
+
+## 2026-12-14 – Redirect URI scheme check is case sensitive
+- Source: private review "Kodic-pruefung-2026-12-14", point C3
+- Location: src/main/kotlin/bayern/kickner/kodic/oidc/ClientRepository.kt:290
+- Decision: implemented
+- Reason: "HTTP://host/cb" passed as a custom scheme and skipped the https rule. Schemes are now compared in
+  lowercase, and javascript, data, vbscript and file are rejected. Custom schemes of native apps stay allowed.

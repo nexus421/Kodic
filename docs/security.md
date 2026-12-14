@@ -10,7 +10,8 @@ Kodic decides who may enter every app behind it. This page says what it protects
   off for an app with its own server (and secret), a challenge it sends anyway is still checked. A verifier without challenge is
   rejected (downgrade).
 - **Codes** live 60 seconds and work once. A replayed code revokes every token issued with it and is logged.
-- **Redirect URIs** match exactly. An unknown client or redirect URI gets an error page, never a redirect.
+- **Redirect URIs** match exactly. An unknown client or redirect URI gets an error page, never a redirect. They
+  use https, http only for localhost, or a native app's own scheme, never `javascript`, `data`, `vbscript` or `file`.
   `iss` is part of every authorization response (RFC 9207).
 - **Checked against the OpenID conformance suite.** The Basic OP plan of the OpenID Foundation ran without a failure
   on 13.12.2026, route tests in CI keep every checked behaviour covered. How and what was found: see

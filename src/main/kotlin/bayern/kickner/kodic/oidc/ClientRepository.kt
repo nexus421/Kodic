@@ -277,16 +277,21 @@ internal fun uniqueId(name: String, taken: Set<String>): String {
     return generateSequence(2) { it + 1 }.map { "$base-$it" }.first { it !in taken }
 }
 
+/** Schemes that are never a redirect target: the browser would run or read them instead of calling an app. */
+private val forbiddenSchemes = setOf("javascript", "data", "vbscript", "file")
+
 /**
  * Checks one redirect URI. https everywhere, http only for loopback (native apps and local development), any
- * other scheme is a custom scheme of a native app and allowed. Fragments are forbidden by RFC 6749.
+ * other scheme is a custom scheme of a native app and allowed, except schemes a browser runs or reads locally
+ * ([forbiddenSchemes]). Schemes are compared in lowercase. Fragments are forbidden by RFC 6749.
  *
  * @return what is wrong, phrased to follow "The address '...'", or `null` when the URI is fine.
  */
 fun redirectUriProblem(value: String): String? {
     val uri = runCatching { URI(value) }.getOrNull() ?: return "is not a valid address"
-    val scheme = uri.scheme ?: return "must be a full address starting with https://"
+    val scheme = uri.scheme?.lowercase() ?: return "must be a full address starting with https://"
     if (uri.rawFragment != null) return "must not contain a fragment (#)"
+    if (scheme in forbiddenSchemes) return "must not use the $scheme scheme"
     if (scheme == "http" && isLoopback(uri.host ?: "").not()) return "must use https (http is only allowed for localhost)"
     if (scheme == "https" && uri.host.isNullOrEmpty()) return "has no host"
     return null
