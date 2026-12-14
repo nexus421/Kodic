@@ -67,3 +67,11 @@ Check here before raising a point again.
 - Reason: Filling the disk needs a signed-in user and tens of millions of requests, unrealistic for a homelab.
   Only the logic error was fixed: renaming a passkey to the same label is no change and writes no audit entry.
   No daily budget, disk reserve or rate limit for account posts.
+
+## 2026-12-14 – trustForwardedHeaders off behind a proxy shares one rate limit
+- Source: private review "Kodic-pruefung-2026-12-14", point S6
+- Location: docs/deployment.md:44, docs/configuration.md:50, src/main/kotlin/bayern/kickner/kodic/Main.kt:282
+- Decision: implemented (docs only)
+- Reason: The docs advised switching the setting off when Kodic is reachable without the proxy. Behind a proxy that
+  makes every visitor share the proxy's address, so one anonymous client could lock everyone out. The docs and the
+  start warning now say to keep it on and make the port reachable for the proxy only.
