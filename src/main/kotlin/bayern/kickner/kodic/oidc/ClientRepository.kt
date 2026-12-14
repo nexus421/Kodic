@@ -88,13 +88,21 @@ data class ClientWithSecret(val client: Client, val secret: String?)
 
 /** Expected failures of app management, each with a message for the UI. */
 sealed class ClientError(val message: String) {
+    /** The name is blank or too long. */
     data object InvalidName : ClientError("Give the app a name of up to $MAX_CLIENT_NAME characters.")
+    /** No redirect URI was entered. */
     data object NoRedirectUri : ClientError("Enter at least one redirect URI.")
+    /** More redirect URIs than allowed. */
     data object TooManyRedirectUris : ClientError("An app can have at most $MAX_REDIRECT_URIS redirect URIs.")
+    /** One redirect URI is not acceptable, [problem] says why. */
     class InvalidRedirectUri(uri: String, problem: String) : ClientError("The address '$uri' $problem.")
+    /** A group that does not exist, or too many. */
     data object InvalidGroup : ClientError("Choose at most $MAX_GROUPS of the existing groups.")
+    /** A public client was saved without PKCE. */
     data object PkceRequired : ClientError("Apps without their own server always need PKCE.")
+    /** A secret was asked for a public client. */
     data object NoSecret : ClientError("This app runs in the browser or on a phone and has no secret.")
+    /** No app with this ID. */
     data object NotFound : ClientError("App not found.")
 }
 

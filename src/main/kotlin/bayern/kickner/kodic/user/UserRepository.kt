@@ -68,15 +68,25 @@ data class User(
 
 /** Expected failures of user operations, each with a message for the UI. */
 sealed class UserError(val message: String) {
+    /** The username breaks the allowed pattern. */
     data object InvalidUsername : UserError("Usernames are 2 to 32 characters: a-z, 0-9, '.', '_' or '-'.")
+    /** Another account has this username. */
     data object UsernameTaken : UserError("This username is already taken.")
+    /** The display name is blank or too long. */
     data object InvalidDisplayName : UserError("The display name must be 1 to 100 characters.")
+    /** The email is malformed or too long. */
     data object InvalidEmail : UserError("This does not look like an email address.")
+    /** Another account has this email. */
     data object EmailTaken : UserError("Another user already has this email address.")
+    /** A group name breaks the pattern, or too many groups. */
     data object InvalidGroup : UserError("Group names are 1 to 40 characters: a-z, 0-9, '.', '_' or '-', at most $MAX_GROUPS groups.")
+    /** The action would leave no active admin. */
     data object LastAdmin : UserError("The last active admin cannot be disabled, demoted or deleted.")
+    /** An admin tried to disable or delete his own account. */
     data object SelfAction : UserError("You cannot disable or delete your own account.")
+    /** An admin tried to change his own role. */
     data object SelfRole : UserError("You cannot change your own role. Another admin can.")
+    /** No user with this ID. */
     data object NotFound : UserError("User not found.")
 }
 

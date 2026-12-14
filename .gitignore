@@ -1,5 +1,5 @@
 ### Kodic ###
-# The real config holds client secrets and the webhook API key. Only config.example.json is versioned
+# The real config holds the webhook API key. Only config.example.json is versioned
 config.json
 # Database, signing keys and audit log of local runs
 data/

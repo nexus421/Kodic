@@ -37,10 +37,15 @@ val CEREMONY_TTL = 5.minutes
 
 /** Expected failures of passkey operations, each with a message for the UI. */
 sealed class PasskeyError(val message: String) {
+    /** The ceremony is unknown, expired, used or was started by someone else. */
     data object CeremonyExpired : PasskeyError("This attempt expired. Please try again.")
+    /** The browser's answer failed verification. */
     data object InvalidResponse : PasskeyError("The passkey response could not be verified.")
+    /** No stored passkey has this credential ID. */
     data object UnknownCredential : PasskeyError("This passkey is not registered here.")
+    /** The passkey belongs to a disabled account. */
     data object UserDisabled : PasskeyError("This account is disabled.")
+    /** Removing it would leave the account without a passkey. */
     data object LastPasskey : PasskeyError("The last passkey of an account cannot be removed.")
 }
 

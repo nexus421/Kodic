@@ -12,7 +12,7 @@ import kotlin.time.Duration.Companion.minutes
  * @property issuer Public base URL such as `https://auth.example.com`, without path. RP ID and origin of the
  * passkeys derive from it, so changing it later makes every registered passkey unusable.
  * @property host Bind address. Defaults to loopback, TLS is the reverse proxy's job.
- * @property dataDir Folder for `kodic.db` and `signing-key.json`.
+ * @property dataDir Folder for `kodic.db`, `signing-keys.json` and the audit log.
  * @property rpName Name the browser shows in the passkey dialog.
  * @property sessionLifetimeHours Absolute lifetime of a Kodic session, 1 to [MAX_SESSION_LIFETIME_HOURS] hours.
  * @property webhook Optional KNot target for notifications.

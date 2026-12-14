@@ -122,3 +122,10 @@ Check here before raising a point again.
 - Reason: Yubico's range httpclient5 [5.0.0,6) resolved to 5.7-beta1 with httpcore5 5.5-beta4. The build now rejects
   pre-release versions, the rewritten lock has httpclient5 5.6.6 and httpcore5 5.4.4. Rewriting the lock also moved
   Jackson from 2.23.0 to 2.23.1. No CI grep, the build rule is enough.
+
+## 2026-12-14 – Docs and KDoc out of date
+- Source: private review "Kodic-pruefung-2026-12-14", point C11
+- Location: .gitignore:2, deploy/kodic.service:17, src/main/kotlin/bayern/kickner/kodic/config/AppConfig.kt:15, OAuthError, ClientError, UserError, PasskeyError, KodicEvent
+- Decision: implemented
+- Reason: The config no longer holds client secrets (apps live in the database), the key file is signing-keys.json.
+  The OAuthError factories, the error cases and the webhook events got one line of KDoc each, as CLAUDE.md asks.
