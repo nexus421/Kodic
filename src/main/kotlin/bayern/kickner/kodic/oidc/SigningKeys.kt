@@ -144,8 +144,7 @@ class SigningKeys private constructor(
             // Not remembered as loaded, so a fixed file (for example its owner) is picked up on the next run
             is ResultOf2.Failure -> if (modified != failedModified) {
                 failedModified = modified
-                // The parser quotes the file after "JSON input", which may hold key material
-                warnLog { "Signing key file changed but cannot be read, still signing with the old key: ${result.value.substringBefore("JSON input").trim()}" }
+                warnLog { "Signing key file changed but cannot be read, still signing with the old key: ${result.value}" }
             }
         }
     }
@@ -211,7 +210,8 @@ class SigningKeys private constructor(
             }
         }.fold(
             onSuccess = { ResultOf2.Success(it) },
-            onFailure = { ResultOf2.Failure("Signing keys $file could not be read: ${it.message}") }
+            // The JSON parser quotes the file after "JSON input", which would put private key material into the log
+            onFailure = { ResultOf2.Failure("Signing keys $file could not be read: ${it.message?.substringBefore("JSON input")?.trim()}") }
         )
 
         private fun generate(now: Long, activeFrom: Long): Entry {

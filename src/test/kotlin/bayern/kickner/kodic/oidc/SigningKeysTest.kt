@@ -9,6 +9,7 @@ import com.nimbusds.jose.jwk.gen.RSAKeyGenerator
 import java.nio.file.Files
 import java.nio.file.attribute.PosixFilePermission
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
@@ -84,6 +85,14 @@ class SigningKeysTest {
         assertTrue(server.find(before) != null, "old key stays verifiable")
         clock.advance(1.days + 1.minutes)
         assertEquals(KeyChange.Removed(before), server.rotateIfDue().single())
+    }
+
+    @Test
+    fun `a broken key file never quotes key material in the error`() {
+        Files.writeString(file, """{"keys":[{"jwk":"{\"kty\":\"RSA\",\"d\":\"PRIVATE-PART\"}","createdAt":1,"activeFrom":1 broken""")
+        val message = (SigningKeys.open(file, clock = clock.function) as ResultOf2.Failure).value
+        assertContains(message, "could not be read")
+        assertFalse(message.contains("PRIVATE-PART"), message)
     }
 
     @Test

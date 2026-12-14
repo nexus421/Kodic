@@ -146,3 +146,11 @@ Check here before raising a point again.
   admin), file permissions outside systemd (the unit sets them), Chromium with system packages in the release job,
   429 answers not audited, no length limit for nonce and state (needs a session), control characters in passkey
   labels (own account only), and same-site neighbour hosts telling whether someone is signed in or an admin.
+
+## 2026-12-14 – Broken key file quotes private key material in the log
+- Source: found while working on the hardening of private review "Kodic-pruefung-2026-12-14"
+- Location: src/main/kotlin/bayern/kickner/kodic/oidc/SigningKeys.kt:204
+- Decision: implemented
+- Reason: The JSON parser quotes the file after "JSON input", and the start aborts with that message, so a cut
+  signing-keys.json put part of a private key into the journal. The read error now ends before "JSON input", as
+  ConfigLoader already does for the config.
