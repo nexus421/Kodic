@@ -164,7 +164,7 @@ suspend fun ApplicationCall.respondAppPage(
                 }
             }
             div("who") {
-                avatar(user, 34)
+                avatar(user)
                 span("who-name") { +user.displayName }
                 form(action = "/logout", method = FormMethod.post, classes = "inline") {
                     iconButton(Icon.LOGOUT, "Sign out")
@@ -224,13 +224,15 @@ fun FlowOrPhrasingContent.chip(text: String) {
     span("chip") { +text }
 }
 
-/** Initials of [user] in a circle with the brand ring. The colour comes from the user ID, so it stays stable. */
-fun FlowOrPhrasingContent.avatar(user: User, size: Int) {
+/**
+ * Initials of [user] in a circle with the brand ring. The colour comes from the user ID, so it stays stable. The size
+ * is a CSS class, [large] for the profile: the CSP forbids style attributes.
+ */
+fun FlowOrPhrasingContent.avatar(user: User, large: Boolean = false) {
     val initials = user.displayName.split(' ', '-', '.').filter { it.isNotBlank() }.take(2).joinToString("") { it.first().uppercase() }
         .ifEmpty { user.username.take(2).uppercase() }
-    span("avatar") {
+    span(if (large) "avatar large" else "avatar") {
         attributes["aria-hidden"] = "true"
-        attributes["style"] = "--size:${size}px"
         attributes["data-hue"] = (user.id.hashCode().mod(6)).toString()
         span { +initials }
     }

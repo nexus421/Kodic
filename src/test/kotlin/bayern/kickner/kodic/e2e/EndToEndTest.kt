@@ -355,4 +355,16 @@ class EndToEndTest {
         assertNull(services.clients.find("evil"))
         thief.close()
     }
+
+    @Test
+    @Order(8)
+    fun `the profile avatar is large without breaking the CSP`() {
+        val violations = mutableListOf<String>()
+        page.onConsoleMessage { if (it.text().contains("Content Security Policy")) violations += it.text() }
+        page.navigate("$issuer/account")
+        page.waitForTimeout(300.0)
+        assertEquals("68px", page.evalOnSelector(".profile .avatar", "e => getComputedStyle(e).width"))
+        assertEquals("34px", page.evalOnSelector(".who .avatar", "e => getComputedStyle(e).width"))
+        assertTrue(violations.isEmpty(), violations.joinToString())
+    }
 }

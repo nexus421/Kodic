@@ -264,6 +264,7 @@ input:focus, select:focus { border-color: #5B6BEB; outline: none; box-shadow: 0 
 .banner.bad { background: rgba(248, 113, 113, .1); color: var(--bad); }
 .banner.warn { background: rgba(250, 204, 21, .08); color: var(--warn); }
 .avatar { --size: 34px; flex: none; width: var(--size); height: var(--size); border-radius: 50%; padding: 2px; background: linear-gradient(135deg, var(--cyan), var(--violet)); display: inline-grid; }
+.avatar.large { --size: 68px; }
 .avatar > span { border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: calc(var(--size) * .36); color: #EEF1FF; background: #3B4BC8; }
 .avatar[data-hue="1"] > span { background: #7C3AED; }
 .avatar[data-hue="2"] > span { background: #0E7490; }

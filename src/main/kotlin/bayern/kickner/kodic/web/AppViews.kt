@@ -72,7 +72,7 @@ fun FlowContent.accountView(state: AccountState) {
     div("grid split") {
         div("column") {
             card(classes = "card profile") {
-                avatar(user, 68)
+                avatar(user, large = true)
                 div("profile-text") {
                     h2 { +user.displayName }
                     p("muted") {
@@ -236,7 +236,7 @@ fun FlowContent.adminUsersView(state: AdminUsersState) {
                             td {
                                 attributes["data-label"] = "User"
                                 div("who-cell") {
-                                    avatar(user, 34)
+                                    avatar(user)
                                     div {
                                         p("row-title") { +user.displayName }
                                         p("muted small") { +"@${user.username}"; if (user.isAdmin) { +" "; badge("admin", BadgeKind.BRAND) } }

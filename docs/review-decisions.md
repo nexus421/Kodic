@@ -163,3 +163,10 @@ Check here before raising a point again.
   confirm app and role changes with it, which broke the promise in docs/security.md. These three ways now need a
   passkey confirmation of the same session. The invite and passkey link forms always ask, the server insists only
   for admin rights. An end-to-end test lets a second browser with the copied cookie try it and fail.
+
+## 2026-12-14 – Avatar size blocked by the own CSP
+- Source: private review "Kodic-pruefung-2026-12-14", point N7 (reproduced here in Chromium)
+- Location: src/main/kotlin/bayern/kickner/kodic/web/Layout.kt:228, src/main/resources/static/kodic.css
+- Decision: implemented
+- Reason: The avatar set its size in a style attribute, which style-src 'self' blocks: the profile avatar was 34 px
+  instead of 68 px and every page logged CSP violations. The size is a CSS class now, the CSP stays strict.
