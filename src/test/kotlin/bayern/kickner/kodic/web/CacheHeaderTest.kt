@@ -1,0 +1,42 @@
+package bayern.kickner.kodic.web
+
+import bayern.kickner.kodic.TestClock
+import bayern.kickner.kodic.testServices
+import io.ktor.client.request.get
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.server.routing.get
+import io.ktor.server.routing.routing
+import io.ktor.server.testing.testApplication
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** `Cache-Control`: static files are cached only when they were served, everything else never. */
+class CacheHeaderTest {
+
+    private val services = testServices(TestClock())
+
+    @Test
+    fun `only a successful static answer may be cached`(): Unit = testApplication {
+        application {
+            kodic(services)
+            // Stands in for a static file that cannot be read, for example after its JAR was deleted
+            routing { get("/static/broken.css") { error("cannot read") } }
+        }
+        val http = createClient { followRedirects = false }
+
+        val css = http.get("/static/kodic.css")
+        assertEquals(HttpStatusCode.OK, css.status)
+        assertEquals("public, max-age=3600", css.headers[HttpHeaders.CacheControl])
+
+        val missing = http.get("/static/missing.css")
+        assertEquals(HttpStatusCode.NotFound, missing.status)
+        assertEquals("no-store", missing.headers[HttpHeaders.CacheControl])
+
+        val broken = http.get("/static/broken.css")
+        assertEquals(HttpStatusCode.InternalServerError, broken.status)
+        assertEquals("no-store", broken.headers[HttpHeaders.CacheControl])
+
+        assertEquals("no-store", http.get("/login").headers[HttpHeaders.CacheControl])
+    }
+}

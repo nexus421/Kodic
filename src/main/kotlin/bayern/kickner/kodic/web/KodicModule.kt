@@ -20,9 +20,12 @@ import bayern.kickner.kodic.user.UserRepository
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.isSuccess
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.createApplicationPlugin
+import io.ktor.server.application.hooks.CallFailed
+import io.ktor.server.application.hooks.ResponseBodyReadyForSend
 import io.ktor.server.application.install
 import io.ktor.server.http.content.staticResources
 import io.ktor.server.plugins.bodylimit.RequestBodyLimit
@@ -111,7 +114,8 @@ class Services(
 }
 
 /**
- * Security headers on every answer. Dynamic pages are never cached, they may carry personal data or codes.
+ * Security headers on every answer. Dynamic pages are never cached, they may carry personal data or codes. Static
+ * files are cached for an hour, but only a successful answer, so a failed read cannot stick in a browser or proxy.
  * `Referrer-Policy: same-origin`, not `no-referrer`: with `no-referrer` browsers send `Origin: null` on form posts,
  * and the origin check would reject every form.
  */
@@ -123,9 +127,15 @@ private val SecurityHeaders = createApplicationPlugin("SecurityHeaders") {
         call.response.header("Referrer-Policy", "same-origin")
         call.response.header("X-Content-Type-Options", "nosniff")
         call.response.header("X-Frame-Options", "DENY")
-        val static = call.request.path().startsWith("/static/")
-        call.response.header(HttpHeaders.CacheControl, if (static) "public, max-age=3600" else "no-store")
     }
+    // Set once the status is known: an error answer for a static file must not stay in a cache for an hour
+    on(ResponseBodyReadyForSend) { call, content ->
+        val static = call.request.path().startsWith("/static/")
+        val status = content.status ?: call.response.status() ?: HttpStatusCode.OK
+        call.response.header(HttpHeaders.CacheControl, if (static && status.isSuccess()) "public, max-age=3600" else "no-store")
+    }
+    // Ktor answers an uncaught exception with a 500 that skips the hook above
+    on(CallFailed) { call, _ -> call.response.header(HttpHeaders.CacheControl, "no-store") }
 }
 
 /** The Ktor module. Kept apart from the server setup so route tests can host it. */
