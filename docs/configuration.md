@@ -40,7 +40,7 @@ Every field, with the webhook:
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `issuer` | String | required | Public base URL, `https` (http only for localhost), no path. Passkeys are bound to its host: changing it later makes every passkey unusable |
+| `issuer` | String | required | Public base URL, `https` (http only for localhost), lowercase host, no default port, no path. Passkeys are bound to its host: changing it later makes every passkey unusable |
 | `host` | String | `127.0.0.1` | Bind address. TLS belongs to the reverse proxy |
 | `port` | Int | `8090` | |
 | `dataDir` | String | `data` | Holds `kodic.db`, `signing-keys.json` and `audit/`. With the systemd unit `/var/lib/kodic` |

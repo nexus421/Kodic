@@ -105,6 +105,13 @@ class InviteAndUserTest {
     }
 
     @Test
+    fun `a too long email is a message, not an exception`() {
+        val bert = users.createTestUser("bert")
+        val long = "a".repeat(250) + "@example.com"
+        assertEquals(UserError.InvalidEmail, (users.update(bert.id, Profile("B", long)) as ResultOf2.Failure).value)
+    }
+
+    @Test
     fun `the last passkey cannot be removed`() {
         val user = users.createTestUser()
         val first = passkeys.add(user.id, fakeRegistration(), "One")

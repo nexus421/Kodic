@@ -26,6 +26,9 @@ fun isValidGroup(name: String): Boolean = name.matches(groupPattern)
 /** More groups per user make no sense for a small installation and would bloat every token. */
 const val MAX_GROUPS = 20
 
+/** Longest email the `users.email` column takes (RFC 5321 path limit). Exposed rejects longer values with an exception. */
+const val MAX_EMAIL_LENGTH = 254
+
 /** Deliberately loose: one `@`, something on both sides, a dot in the domain. The admin types it, not a stranger. */
 private val emailPattern = "[^@\\s]+@[^@\\s]+\\.[^@\\s]+".toRegex()
 
@@ -194,7 +197,7 @@ class UserRepository(private val db: Database, private val clock: () -> Long = S
     }
 
     private fun validate(username: String, profile: Profile): UserError? {
-        val validEmail = profile.email == null || profile.email.matches(emailPattern)
+        val validEmail = profile.email == null || (profile.email.length <= MAX_EMAIL_LENGTH && profile.email.matches(emailPattern))
         val validGroups = profile.groups.size <= MAX_GROUPS && profile.groups.all { it.matches(groupPattern) }
         return when {
             username.matches(usernamePattern).not() -> UserError.InvalidUsername

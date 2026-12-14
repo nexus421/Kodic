@@ -83,3 +83,20 @@ Check here before raising a point again.
 - Reason: Kodic needs a proxy in every real setup (plain HTTP, https issuer), so the switch had no safe use and its
   wrong setting locked everyone out. The address always comes from X-Forwarded-For, the start warning for a
   non-loopback host stays. A config that still has the key fails to start with exit code 78.
+
+## 2026-12-14 – Signature counter can go down, max_age=0 within the same millisecond
+- Source: private review "Kodic-pruefung-2026-12-14", points C6 and C7
+- Location: src/main/kotlin/bayern/kickner/kodic/passkey/PasskeyRepository.kt:102, src/main/kotlin/bayern/kickner/kodic/oidc/AuthorizationService.kt:132
+- Decision: rejected
+- Reason: Yubico already rejects a counter that does not grow (validateSignatureCounter, on by default), C6 is only
+  a race between two parallel logins with the same counting authenticator. Synced passkeys always send 0. C7 needs
+  a session created in the same millisecond, the user did sign in just then. Neither is worth code here.
+
+## 2026-12-14 – Long email throws, issuer with uppercase host or default port passes check
+- Source: private review "Kodic-pruefung-2026-12-14", points C8 and C10
+- Location: src/main/kotlin/bayern/kickner/kodic/user/UserRepository.kt:196, src/main/kotlin/bayern/kickner/kodic/config/ConfigLoader.kt:69
+- Decision: implemented
+- Reason: An email over 254 characters now gets the normal "invalid email" message instead of an exception from
+  Exposed. The config check rejects an issuer with an uppercase host or the default port, which would pass and
+  then fail every origin check, because browsers send the origin lowercase and without the default port. The
+  varchar columns stay: SQLite ignores their length, but Exposed enforces it as a last limit.

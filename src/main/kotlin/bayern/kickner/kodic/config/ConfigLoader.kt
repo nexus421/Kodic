@@ -77,5 +77,8 @@ private fun validateIssuer(issuer: String): List<String> {
     if (uri.rawPath.isNullOrEmpty().not()) issues += "issuer must not have a path, not even a trailing slash"
     if (uri.rawQuery != null || uri.rawFragment != null) issues += "issuer must not have a query or fragment"
     if (uri.rawUserInfo != null) issues += "issuer must not contain user info"
+    // Browsers send Origin with a lowercase host and without the default port, the origin check compares exactly
+    if (host != host.lowercase()) issues += "issuer host must be lowercase"
+    if ((uri.scheme == "https" && uri.port == 443) || (uri.scheme == "http" && uri.port == 80)) issues += "issuer must not name the default port"
     return issues
 }

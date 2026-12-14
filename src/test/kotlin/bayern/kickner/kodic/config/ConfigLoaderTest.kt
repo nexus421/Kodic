@@ -52,6 +52,13 @@ class ConfigLoaderTest {
     }
 
     @Test
+    fun `the issuer is written the way browsers send the origin`() {
+        assertContains((parseConfig("""{ "issuer": "https://Auth.example.com" }""", "test") as ResultOf2.Failure).value, "lowercase")
+        assertContains((parseConfig("""{ "issuer": "https://auth.example.com:443" }""", "test") as ResultOf2.Failure).value, "default port")
+        assertIs<ResultOf2.Success<AppConfig>>(parseConfig("""{ "issuer": "https://auth.example.com:8443" }""", "test"))
+    }
+
+    @Test
     fun `http is fine for localhost`() {
         val result = parseConfig("""{ "issuer": "http://localhost:8090" }""", "test")
         assertIs<ResultOf2.Success<AppConfig>>(result)
