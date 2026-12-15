@@ -102,7 +102,6 @@ private const val GLINTS = 6
 suspend fun ApplicationCall.respondAuthPage(
     title: String,
     status: HttpStatusCode = HttpStatusCode.OK,
-    footerText: String? = "No password, no codes. Only your passkey.",
     content: MAIN.() -> Unit
 ) = respondHtml(status) {
     head { common(title) }
@@ -125,7 +124,6 @@ suspend fun ApplicationCall.respondAuthPage(
             header("brand") { wordmark(animated = true) }
             main("stage") { content() }
             footer("foot") {
-                if (footerText != null) span { +footerText }
                 span { +"Lost your passkey? Ask your admin for a link." }
             }
         }
@@ -134,7 +132,7 @@ suspend fun ApplicationCall.respondAuthPage(
 
 /** A page that only shows [message], in the sign-in layout. */
 suspend fun ApplicationCall.respondMessage(title: String, message: String, status: HttpStatusCode, linkText: String? = null, linkHref: String? = null) =
-    respondAuthPage(title, status, footerText = null) {
+    respondAuthPage(title, status) {
         div("stack") {
             kodicH1(title)
             p("lead") { +message }

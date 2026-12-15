@@ -53,7 +53,7 @@ fun Route.oidcRoutes(services: Services) {
         // The form posts here and is then redirected to the app. CSP form-action also covers that redirect, so this
         // one page allows the registered target's origin, nothing else
         logoutTarget(services, parameters)?.let { target -> call.allowFormTarget(target) }
-        call.respondAuthPage("Sign out", footerText = null) { logoutView(parameters) }
+        call.respondAuthPage("Sign out") { logoutView(parameters) }
     }
 
     post("/logout") {
