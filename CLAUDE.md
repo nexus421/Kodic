@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project state
 
-Kodic (Kotlin Digital Identity Center, wordmark "kodic."), a small self-hosted OpenID Connect provider that signs
+Kodic (Kotlin Digital Identity Center, wordmark "µkodic.", spoken and technical name Kodic or `kodic`), a small self-hosted OpenID Connect provider that signs
 people in with passkeys only (Kotlin, Ktor CIO, Exposed on SQLite, Yubico webauthn-server-core, Nimbus JOSE+JWT,
 kotlinx.html). Status: experiment and proof of concept, fat JAR only before 1.0, Docker planned for 1.0. Until 1.0
 breaking changes to config, behaviour and database are fine without compatibility code, but every break must be

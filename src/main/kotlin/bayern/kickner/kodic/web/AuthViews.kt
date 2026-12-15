@@ -127,7 +127,7 @@ fun FlowContent.inviteView(token: String, view: InviteView) {
 fun FlowContent.logoutView(parameters: Map<String, String>) {
     div("stack") {
         div("heading") {
-            p("eyebrow") { +"kodic." }
+            p("eyebrow") { +WORDMARK }
             kodicH1("Sign out?")
             p("lead") { +"This ends your Kodic session. Apps keep their own session until you sign out there." }
         }

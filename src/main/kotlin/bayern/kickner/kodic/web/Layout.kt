@@ -75,7 +75,7 @@ private fun HEAD.common(title: String) {
     meta(name = "viewport", content = "width=device-width, initial-scale=1, viewport-fit=cover")
     meta(name = "color-scheme", content = "dark")
     meta(name = "theme-color", content = "#04060F")
-    title("$title · kodic.")
+    title("$title · $WORDMARK")
     link(rel = "icon", href = "/static/favicon.svg") { attributes["type"] = "image/svg+xml" }
     link(rel = "apple-touch-icon", href = "/static/apple-touch-icon.png")
     link(rel = "stylesheet", href = "/static/kodic.css")
@@ -152,7 +152,7 @@ suspend fun ApplicationCall.respondAppPage(
     body("app") {
         div("backdrop") { attributes["aria-hidden"] = "true"; div("planet") {} }
         header("topbar") {
-            a(href = "/account", classes = "home") { attributes["aria-label"] = "kodic. home"; wordmark(animated = false) }
+            a(href = "/account", classes = "home") { attributes["aria-label"] = "$WORDMARK home"; wordmark(animated = false) }
             nav("nav") {
                 attributes["aria-label"] = "Main"
                 Section.entries.filter { it.adminOnly.not() || user.isAdmin }.forEach { item ->
@@ -321,16 +321,20 @@ fun FlowContent.kodicH1(text: String) {
     h1("title") { +text }
 }
 
+/** The wordmark as text, for labels and wherever the brand is written out. */
+const val WORDMARK = "µkodic."
+
 /**
- * The wordmark "kodic." as inline SVG. [animated] draws it with a stroke first and fills it afterwards, as on the
- * sign-in pages. The dot is the brand colour.
+ * The wordmark "µkodic." as inline SVG: a small raised µ in the brand colour, then "kodic" with the dot in the brand
+ * colour. [animated] draws "kodic." with a stroke first and fills it afterwards, then the µ rises into its place, as
+ * on the sign-in pages.
  */
 fun FlowOrPhrasingContent.wordmark(animated: Boolean) {
     val svgAttributes = mapOf(
         "class" to if (animated) "wordmark animated" else "wordmark",
         "viewBox" to "0 0 120 34",
         "role" to "img",
-        "aria-label" to "kodic."
+        "aria-label" to WORDMARK
     )
     SvgTag("svg", consumer, svgAttributes).visit {
         SvgTag("defs", consumer, emptyMap()).visit {
@@ -339,11 +343,12 @@ fun FlowOrPhrasingContent.wordmark(animated: Boolean) {
                 SvgTag("stop", consumer, mapOf("offset" to "1", "stop-color" to "#8B5CF6")).visit {}
             }
         }
-        SvgTag("text", consumer, mapOf("class" to "wm-fill", "x" to "1", "y" to "26")).visit {
+        SvgTag("text", consumer, mapOf("class" to "wm-fill wm-mu", "x" to "1", "y" to "16")).visit { +"µ" }
+        SvgTag("text", consumer, mapOf("class" to "wm-fill", "x" to "10", "y" to "26")).visit {
             +"kodic"
             SvgTag("tspan", consumer, mapOf("class" to "wm-dot")).visit { +"." }
         }
-        if (animated) SvgTag("text", consumer, mapOf("class" to "wm-draw", "x" to "1", "y" to "26")).visit { +"kodic." }
+        if (animated) SvgTag("text", consumer, mapOf("class" to "wm-draw", "x" to "10", "y" to "26")).visit { +"kodic." }
     }
 }
 

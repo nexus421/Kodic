@@ -1,6 +1,6 @@
 # Konzept: Kodic, ein schlanker Passkey-OIDC-Provider
 
-**Kodic** (Kotlin Digital Identity Center), geschrieben als Wortmarke **kodic.**, Paket `bayern.kickner.kodic`.
+**Kodic** (Kotlin Digital Identity Center), geschrieben als Wortmarke **µkodic.**, Paket `bayern.kickner.kodic`.
 
 Stand: 11.12.2026. Status: Entwurf, mit Marvin durchgesprochen. Alle Entscheidungen aus der Besprechung sind eingearbeitet. Was noch offen ist, steht in Abschnitt 14. Der frühere Arbeitstitel war Keyp, der Prüfbericht `konzept-pruefung.md` bezieht sich noch auf diesen ersten Entwurf.
 
@@ -283,7 +283,7 @@ Referenz: Design-Canvas in Claude (privat), Boards "H · Finaler Kandidat", "Ico
 
 ### Marke
 
-- Wortmarke **kodic.** in Kleinbuchstaben, der Punkt in Cyan. Der Punkt ist das wiederkehrende Markenzeichen.
+- Wortmarke **µkodic.** in Kleinbuchstaben, der Punkt in Cyan. Der Punkt ist das wiederkehrende Markenzeichen. Das µ steht klein und hochgestellt in Cyan davor und sagt: winzig und einfach. Es gehört nur zur Wortmarke, gesprochen und technisch bleibt es Kodic bzw. `kodic`. Auf der Anmeldeseite steigt das µ als Letztes an seinen Platz (Entscheidung vom 15.12.2026).
 - Icon **k.**: kleines k mit Punkt auf der Grundlinie, abgerundetes Quadrat (Radius 24 von 100), Verlaufsrand Cyan zu Violett. Eigene kräftigere Fassung für 16 und 32 px. Varianten: dunkel, hell (Punkt violett), einfarbig, maskierbar.
 
 ### Farben (Dirl-Familie)

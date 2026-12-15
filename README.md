@@ -2,7 +2,7 @@
   <img src="src/main/resources/static/icon.svg" width="96" alt="Kodic logo">
 </p>
 
-<h1 align="center">kodic.</h1>
+<h1 align="center">µkodic.</h1>
 
 <p align="center">
   <b>Probably the simplest OpenID Connect provider you can host yourself.</b><br>

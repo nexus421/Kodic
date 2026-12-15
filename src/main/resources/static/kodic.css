@@ -40,11 +40,14 @@ h1, h2 { margin: 0; letter-spacing: -.02em; }
 .wordmark text { font: 760 26px var(--font); letter-spacing: -.04em; }
 .wm-fill { fill: var(--ink); }
 .wm-dot { fill: var(--cyan); }
+.wordmark .wm-mu { font-size: 13px; font-weight: 640; fill: var(--cyan); }
 .wordmark.animated .wm-draw { fill: none; stroke: url(#wm-gradient); stroke-width: 1; stroke-dasharray: 300; stroke-dashoffset: 300; animation: draw 1.8s cubic-bezier(.6, .1, .3, 1) forwards; }
 .wordmark.animated .wm-fill { opacity: 0; animation: fade-in .6s 1.3s ease forwards; }
+.wordmark.animated .wm-mu { transform-box: fill-box; transform: translateY(5px); animation: rise .7s 1.6s cubic-bezier(.2, .8, .2, 1) forwards; }
 .wordmark.animated .wm-dot { animation: dot 2.6s 2s ease-in-out infinite; }
 @keyframes draw { 80% { stroke-dashoffset: 0; opacity: 1; } to { stroke-dashoffset: 0; opacity: 0; } }
 @keyframes fade-in { to { opacity: 1; } }
+@keyframes rise { to { opacity: 1; transform: none; } }
 @keyframes dot { 50% { fill: var(--violet); } }
 
 /* ---------------------------------------------------------------- sign-in pages */
@@ -400,5 +403,6 @@ a.plain { color: inherit; text-decoration: none; }
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
     .wordmark.animated .wm-fill { opacity: 1; }
+    .wordmark.animated .wm-mu { transform: none; }
     .wordmark.animated .wm-draw { display: none; }
 }
