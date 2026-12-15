@@ -1,5 +1,6 @@
 package bayern.kickner.kodic.web
 
+import bayern.kickner.kodic.BuildConfig
 import bayern.kickner.kodic.user.User
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
@@ -70,16 +71,22 @@ enum class Section(val path: String, val title: String, val icon: Icon, val admi
 /** Kind of a badge, mapped to a colour. Green and red stay reserved for status. */
 enum class BadgeKind(val css: String) { OK("ok"), BAD("bad"), WARN("warn"), BRAND("brand"), MUTED("muted") }
 
+/**
+ * Path of a file under `/static/` with the build time as query. Static files are cached for an hour, a new build gives
+ * them a new address, so browsers load the new stylesheet and script right after an update.
+ */
+internal fun staticUrl(file: String) = "/static/$file?v=${BuildConfig.BUILD_TIME}"
+
 private fun HEAD.common(title: String) {
     meta(charset = "utf-8")
     meta(name = "viewport", content = "width=device-width, initial-scale=1, viewport-fit=cover")
     meta(name = "color-scheme", content = "dark")
     meta(name = "theme-color", content = "#04060F")
     title("$title · $WORDMARK")
-    link(rel = "icon", href = "/static/favicon.svg") { attributes["type"] = "image/svg+xml" }
-    link(rel = "apple-touch-icon", href = "/static/apple-touch-icon.png")
-    link(rel = "stylesheet", href = "/static/kodic.css")
-    script(src = "/static/kodic.js") { defer = true }
+    link(rel = "icon", href = staticUrl("favicon.svg")) { attributes["type"] = "image/svg+xml" }
+    link(rel = "apple-touch-icon", href = staticUrl("apple-touch-icon.png"))
+    link(rel = "stylesheet", href = staticUrl("kodic.css"))
+    script(src = staticUrl("kodic.js")) { defer = true }
 }
 
 /** Stars that twinkle each on its own. kodic.css places exactly this many with `:nth-child`. */

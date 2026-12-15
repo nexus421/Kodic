@@ -85,6 +85,10 @@ versions, so version ranges of libraries cannot pull them in either. A Gradle up
 bolder small version. UI icons are Material Symbols Rounded path data in `web/Icons.kt`, see the comment there for
 adding one.
 
+Pages link the files under `static/` through `staticUrl` in `web/Layout.kt`, which adds the build time as query.
+Static files are cached for an hour, the new address of every build makes browsers load the new stylesheet and
+script right after an update.
+
 ## Project layout
 
 | Package | Content |
