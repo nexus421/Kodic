@@ -49,9 +49,9 @@ Short list of what was decided and why. Reviews do not report these again. The r
   and newer only, always the newest released versions.
 - **UI**: server-rendered kotlinx.html, one script for passkeys and states, animations only in CSS and only on the
   sign-in pages, strict CSP. Material Symbols Rounded as inline SVG where icons carry meaning.
-- **Design "Horizont"**: Dirl colours (blue, cyan, violet), wordmark "µkodic." that writes itself (the small raised µ rises in last and says tiny and simple, it is only part of
-  the wordmark, name and code stay Kodic and `kodic`), icon "k.", success
-  in violet. Green and red stay for status. A night sky with twinkling stars over the horizon, no space theme.
+- **Design "Horizont"**: Dirl colours (blue, cyan, violet), wordmark "µkodic." that writes itself, icon "k.", success
+  in violet. The small raised µ rises in last and says tiny and simple. It is only part of the wordmark, name and
+  code stay Kodic and `kodic`. Green and red stay for status. A night sky with twinkling stars over the horizon, no space theme.
   Every animation of the passkey button shows a state: a ring counts down the passkey dialog, it tears on an error,
   on success the sun rises behind the horizon, melts into the button and lifts it off. On phones the button sits on
   the horizon within thumb reach.

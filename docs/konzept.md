@@ -299,7 +299,7 @@ Referenz: Design-Canvas in Claude (privat), Boards "H · Finaler Kandidat", "Ico
 ### Login (Horizont)
 
 - Sternenhimmel über einem Planetenrand. Ein Lichtstreifen in Cyan und Violett gleitet langsam über den Rand.
-- Wortmarke oben links (am Handy oben mittig). Sie schreibt sich beim Öffnen in 1,8 s, danach atmet nur der Punkt.
+- Wortmarke oben links (am Handy oben mittig). Sie schreibt sich beim Öffnen in 1,8 s, dann steigt das µ an seinen Platz, danach atmet nur der Punkt.
 - Ruhiger Einstieg, gestaffelt, unter 2 s: Himmel und Horizont, dann Titel "Sign in to <App>", dann Passkey-Knopf, dann Text.
 - Zustände über `data-state`: *bereit* (Knopf schwebt leicht), *wartet* (Licht läuft um den Rand, Horizont pulsiert, Wellen vom Knopf), *Erfolg* (violettes Leuchten, Sterne werden hell, Knopf violett mit Haken), *Fehler* (Horizont blitzt rot, Knopf schüttelt).
 - Kein Strich vom Horizont zum Knopf.

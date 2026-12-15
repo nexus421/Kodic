@@ -2,7 +2,12 @@
   <img src="src/main/resources/static/icon.svg" width="96" alt="Kodic logo">
 </p>
 
-<h1 align="center">µkodic.</h1>
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/wordmark-dark.svg">
+    <img src="docs/images/wordmark-light.svg" width="184" alt="µkodic.">
+  </picture>
+</h1>
 
 <p align="center">
   <b>Probably the simplest OpenID Connect provider you can host yourself.</b><br>
@@ -55,6 +60,8 @@
 - Server-rendered pages, one small script, strict Content Security Policy, works on phones
 
 ## Scope
+
+> **µ** for micro: small and simple on purpose. You still say Kodic.
 
 Kodic follows KISS and should stay small, in the code and in daily use: as little configuration as possible, as
 much as needed. Every feature brings new settings, new pages and new things that can break, and in an identity
