@@ -195,3 +195,18 @@ Check here before raising a point again.
   so it gave an admin passkey without step-up. Granting the admin role now deletes the user's open links. And a
   key file written by rotate-key that the server could not read was overwritten by the server's next scheduled
   rotation, losing the new key. The rotation now waits, warns once and goes on when the file can be read again.
+
+## 2026-12-14: Second review of the day's commits, points not worth a change
+- Source: own review of the commits of 2026-12-14 (points 1, 2, 4, 5, 6 proven with throwaway tests, 7 from the code)
+- Location: web/Controllers.kt:56 (1), web/AccountRoutes.kt passkey finish (2), web/Controllers.kt:48 (4),
+  audit/AuditLog.kt:157 (5), build.gradle.kts:30 (6), oidc/SigningKeys.kt:121 (7)
+- Decision: rejected
+- Reason: (1) A stolen session of a normal user can add its own passkey, remove the owner's and so sign the owner
+  out everywhere. Normal users add passkeys without step-up by decision, so a stolen session already owns the
+  account, ending other sessions on removal only makes that faster and helps with a lost device. (2) A registration
+  started before a promotion to admin can still be finished after it without step-up. Needs the promotion within the
+  5 minutes of the ceremony and a stolen session at that moment. (4) Renaming a passkey to blanks stores "Passkey"
+  but audits an empty label. (5) A page number past the end lands on one empty page when the total fills whole
+  pages. (6) The pre-release filter misses SNAPSHOT, eap, dev, CR, preview and pre, the lockfile and the update
+  check catch those. (7) While a rotation waits for an unreadable key file it generates and drops one RSA key per
+  minute. All cosmetic or far fetched for a homelab.
