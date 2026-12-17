@@ -1,6 +1,8 @@
 package bayern.kickner.kodic.config
 
 import bayern.kickner.kodic.ResultOf2
+import kotlin.io.path.createTempDirectory
+import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -106,5 +108,31 @@ class ConfigLoaderTest {
     @Test
     fun `the example config is valid`() {
         assertIs<ResultOf2.Success<AppConfig>>(loadConfig("config.example.json"))
+    }
+
+    @Test
+    fun `config=- reads the config from standard input`() {
+        assertIs<ResultOf2.Success<AppConfig>>(loadConfig(CONFIG_FROM_STDIN, valid.byteInputStream()))
+        val empty = loadConfig(CONFIG_FROM_STDIN, "".byteInputStream())
+        assertIs<ResultOf2.Failure<String>>(empty)
+        assertContains(empty.value, "on standard input is empty")
+    }
+
+    @Test
+    fun `a missing and an unreadable config file are told apart`() {
+        val dir = createTempDirectory()
+        val missing = loadConfig(dir.resolve("config.json").toString())
+        assertIs<ResultOf2.Failure<String>>(missing)
+        assertContains(missing.value, "not found")
+
+        val file = dir.resolve("config.json").apply { writeText(valid) }.toFile()
+        file.setReadable(false, false)
+        // root reads every file, there the case cannot be shown
+        if (file.canRead().not()) {
+            val unreadable = loadConfig(file.path)
+            assertIs<ResultOf2.Failure<String>>(unreadable)
+            assertContains(unreadable.value, "not readable")
+        }
+        file.setReadable(true)
     }
 }

@@ -3,6 +3,7 @@ package bayern.kickner.kodic
 import bayern.kickner.kodic.audit.AuditAction
 import bayern.kickner.kodic.audit.AuditLog
 import bayern.kickner.kodic.config.AppConfig
+import bayern.kickner.kodic.config.configSource
 import bayern.kickner.kodic.config.isLoopback
 import bayern.kickner.kodic.config.loadConfig
 import bayern.kickner.kodic.db.openDatabase
@@ -47,7 +48,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.exposed.v1.jdbc.Database
-import java.io.File
 import java.nio.file.Path
 import java.security.SecureRandom
 import kotlin.system.exitProcess
@@ -65,7 +65,7 @@ private const val EXIT_CONFIG_ERROR = 78
 /** The server could not start (e.g. the port is taken). */
 private const val EXIT_START_FAILED = 1
 
-private const val USAGE = "Usage: java -jar kodic.jar [config=<path>] [check | recover=<username> | rotate-key]"
+private const val USAGE = "Usage: java -jar kodic.jar [config=<path> | config=-] [check | recover=<username> | rotate-key]"
 
 /** Version and build time for the log banner, e.g. `0.1.0 (built 11.12.2026 10:30:00 CET)`. */
 internal val appVersion: String = "${BuildConfig.VERSION} (built ${formatTimestamp(BuildConfig.BUILD_TIME)})"
@@ -92,7 +92,7 @@ sealed interface Command {
 data class Arguments(val configPath: String, val command: Command)
 
 /**
- * Entry point. Loads the config (`config=<path>`, default `config.json`), opens database and signing keys and runs
+ * Entry point. Loads the config (`config=<path>`, default `config.json`, `config=-` reads standard input), opens database and signing keys and runs
  * the [Command] from the arguments.
  */
 fun main(args: Array<String>) {
@@ -112,7 +112,7 @@ fun main(args: Array<String>) {
         is ResultOf2.Failure -> fail(EXIT_CONFIG_ERROR, result.value)
     }
     if (arguments.command == Command.Check) {
-        staticLog(KLogger.Level.INFO, TAG) { "Config file ${File(arguments.configPath).absolutePath} is valid" }
+        staticLog(KLogger.Level.INFO, TAG) { "Config ${configSource(arguments.configPath)} is valid" }
         return
     }
 
@@ -152,7 +152,7 @@ internal fun parseArguments(args: Array<String>): ResultOf2<Arguments, String> {
     return ResultOf2.Success(Arguments(configPathOf(args), commands.singleOrNull() ?: Command.Serve))
 }
 
-/** The value of the last `config=<path>` argument, `config.json` when there is none or it is empty. */
+/** The value of the last `config=<path>` argument (`-` for standard input), `config.json` when there is none or it is empty. */
 internal fun configPathOf(args: Array<String>): String =
     args.lastOrNull { it.startsWith("config=") }?.substringAfter("=")?.ifEmpty { null } ?: "config.json"
 

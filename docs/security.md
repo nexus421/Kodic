@@ -66,7 +66,7 @@ Kodic decides who may enter every app behind it. This page says what it protects
 ## What you should do
 
 - Run Kodic behind a TLS reverse proxy and bind it to loopback (the default).
-- Keep `config.json` readable for root only (the systemd unit hands Kodic a read-only copy).
+- Keep `config.json` readable for root only (the systemd unit opens it as root and hands it to Kodic on standard input).
 - Give every user at least two passkeys on different devices.
 - Store a client secret only in the app and a password manager. If it leaks, create a new one on the page of the app.
 - Back up `dataDir` and treat the backup like the original, see [Deployment](deployment.md#backups).

@@ -74,5 +74,9 @@ Short list of what was decided and why. Reviews do not report these again. The r
 - **Fat JAR only before 1.0**, Docker image planned for 1.0.
 - **Releases carry only the JAR and its sum.** The systemd unit and the example config are downloaded from `master`,
   which matches the latest release, the same as in Dirl.
+- **The unit hands the config over on standard input** (`StandardInput=file:`, `config=-`), not with
+  `LoadCredential`. The credentials directory needs a mount that an unprivileged LXC or Incus container without
+  nesting does not allow, and Kodic then found no config. Standard input keeps `DynamicUser` and a config only root
+  can read, and runs everywhere.
 - **Apache License 2.0**, not MIT: the NOTICE file with the author has to travel with every copy, the name "Kodic"
   is not licensed with the code, and contributors grant a patent license.

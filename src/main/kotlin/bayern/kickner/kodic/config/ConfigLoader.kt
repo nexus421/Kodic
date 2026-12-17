@@ -3,26 +3,44 @@ package bayern.kickner.kodic.config
 import kotlinx.serialization.json.Json
 import bayern.kickner.kodic.ResultOf2
 import java.io.File
+import java.io.InputStream
+import java.nio.file.AccessDeniedException
+import java.nio.file.Files
+import java.nio.file.NoSuchFileException
+import java.nio.file.Path
 import java.net.URI
 
 private val loopbackHosts = setOf("localhost", "127.0.0.1", "::1", "[::1]")
 
+/** The `config=` value that reads the config from standard input, as systemd's `StandardInput=file:` hands it over. */
+const val CONFIG_FROM_STDIN = "-"
+
 /**
- * Loads and validates the configuration file at [path].
+ * Loads and validates the configuration file at [path], or reads it from [stdin] when [path] is [CONFIG_FROM_STDIN].
  *
  * Unknown keys are errors, so a typo cannot silently fall back to a default. Every validation issue is collected
  * into one message, so a broken config needs only one restart to fix. Secrets never appear in the message.
  *
  * @return the config, or a human-readable failure message.
  */
-fun loadConfig(path: String): ResultOf2<AppConfig, String> {
-    val file = File(path)
-    if (file.exists().not()) return ResultOf2.Failure("Config file not found: ${file.absolutePath}")
-
-    val text = runCatching { file.readText() }
-        .getOrElse { return ResultOf2.Failure("Config file ${file.absolutePath} could not be read: ${it.message}") }
-    return parseConfig(text, file.absolutePath)
+fun loadConfig(path: String, stdin: InputStream = System.`in`): ResultOf2<AppConfig, String> {
+    val source = configSource(path)
+    val text = runCatching { if (path == CONFIG_FROM_STDIN) stdin.readBytes().decodeToString() else Files.readString(Path.of(path)) }
+        .getOrElse {
+            return ResultOf2.Failure(
+                when (it) {
+                    is NoSuchFileException -> "Config file not found: $source"
+                    is AccessDeniedException -> "Config file $source is not readable for this user"
+                    else -> "Config $source could not be read: ${it.message}"
+                }
+            )
+        }
+    if (path == CONFIG_FROM_STDIN && text.isBlank()) return ResultOf2.Failure("Config $source is empty")
+    return parseConfig(text, source)
 }
+
+/** How messages name the config at [path]: its absolute path, or `on standard input` for [CONFIG_FROM_STDIN]. */
+fun configSource(path: String): String = if (path == CONFIG_FROM_STDIN) "on standard input" else File(path).absolutePath
 
 /** Parses and validates config [text]. [source] names the origin in messages. */
 fun parseConfig(text: String, source: String): ResultOf2<AppConfig, String> {

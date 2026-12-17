@@ -1,6 +1,7 @@
 # Configuration
 
-Kodic reads one JSON file at startup, `config.json` unless `config=<path>` names another. Unknown keys are errors,
+Kodic reads one JSON file at startup, `config.json` unless `config=<path>` names another. `config=-` reads it from
+standard input, which is how the systemd unit hands it over. Unknown keys are errors,
 so a typo never falls back to a default silently. Every problem is reported at once, then Kodic exits with code 78.
 `java -jar kodic.jar config=config.json check` only validates the file.
 

@@ -14,10 +14,11 @@ User=kodic
 StateDirectory=kodic
 StateDirectoryMode=0700
 WorkingDirectory=/var/lib/kodic
-# The config stays root's own file (webhook key). systemd hands Kodic a read-only copy that only
-# Kodic can read. dataDir in the config must be /var/lib/kodic.
-LoadCredential=config.json:/etc/kodic/config.json
-ExecStart=/usr/bin/java -Xmx256m -XX:+ExitOnOutOfMemoryError -jar /opt/kodic/kodic.jar config=${CREDENTIALS_DIRECTORY}/config.json
+# The config stays root's own file (webhook key). systemd opens it as root and hands it to Kodic on standard input,
+# Kodic reads it once at startup. Unlike LoadCredential this mounts nothing, so it also works in an unprivileged
+# container (LXC, Incus) without nesting. dataDir in the config must be /var/lib/kodic.
+StandardInput=file:/etc/kodic/config.json
+ExecStart=/usr/bin/java -Xmx256m -XX:+ExitOnOutOfMemoryError -jar /opt/kodic/kodic.jar config=-
 Restart=on-failure
 RestartSec=5
 # 64 (EX_USAGE): unknown argument. 78 (EX_CONFIG): config, database or signing key rejected.

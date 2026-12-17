@@ -197,7 +197,7 @@ RP-ID und Origin werden aus `issuer` abgeleitet. Ein Wechsel der Domain macht al
 
 | Argument | Bedeutung |
 |---|---|
-| `config=<path>` | Config-Datei, Default `config.json` |
+| `config=<path>` | Config-Datei, Default `config.json`. `config=-` liest sie von der Standardeingabe (so übergibt sie die systemd-Unit) |
 | `check` | Nur die Config prüfen, dann beenden |
 | `recover=<username>` | Schreibt einen "Passkey hinzufügen"-Link (24 h, einmalig) für diesen Benutzer ins Log und beendet sich. Für den ausgesperrten Admin. Wer Shell-Zugriff hat, kommt ohnehin an DB und Schlüssel, die Option öffnet also keine neue Lücke |
 | `rotate-key` | Neuer Signierschlüssel sofort, der alte bleibt 1 Tag in `/jwks`. Für den Notfall (Verdacht auf Leak) |

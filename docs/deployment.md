@@ -6,8 +6,9 @@ terminates TLS. Java 25 or newer is needed (for example Amazon Corretto 25).
 ## systemd
 
 [deploy/kodic.service](../deploy/kodic.service) runs Kodic as a dynamic user with a hardened sandbox. The data
-lives in `/var/lib/kodic`, the config stays root's own file in `/etc/kodic` and is handed to Kodic as a read-only
-credential.
+lives in `/var/lib/kodic`, the config stays root's own file in `/etc/kodic`. systemd opens it as root and hands it to
+Kodic on standard input (`StandardInput=file:` and `config=-`). That needs no mount, so the unit also runs in an
+unprivileged LXC or Incus container without nesting.
 
 Every release carries `kodic.jar` and its SHA-256 sum. The unit and `config.example.json` come straight from
 `master`, which matches the latest release. A server needs no clone:
@@ -95,10 +96,9 @@ Both run as a second process next to the running server and change the same file
 service's user. With the unit above:
 
 ```bash
-sudo systemd-run --unit=kodic-cli --pty --wait --collect \
+sudo cat /etc/kodic/config.json | sudo systemd-run --unit=kodic-cli --pipe --wait --collect \
   -p DynamicUser=yes -p User=kodic -p StateDirectory=kodic -p WorkingDirectory=/var/lib/kodic \
-  -p LoadCredential=config.json:/etc/kodic/config.json \
-  /usr/bin/java -jar /opt/kodic/kodic.jar config=/run/credentials/kodic-cli.service/config.json recover=alice
+  /usr/bin/java -jar /opt/kodic/kodic.jar config=- recover=alice
 ```
 
 - `recover=<username>` writes a one-time "add a passkey" link for that user to the output, valid 24 hours. For an
