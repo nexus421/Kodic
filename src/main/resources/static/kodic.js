@@ -15,13 +15,20 @@ function render() {
     if (label && label.dataset[state.value]) label.textContent = label.dataset[state.value];
 }
 
-function dispatch(value, message, kind) {
+function dispatch(value, message, kind, step) {
     state.value = value;
     render();
     const line = document.getElementById("message");
     if (line) {
         line.textContent = message || "";
         line.className = "message" + (kind ? " " + kind : "");
+        if (step) {
+            const strong = document.createElement("strong");
+            strong.textContent = step;
+            line.prepend(strong, " ");
+        }
+        // On a phone the line of the account page can be below the window, the sign-in pages always show it
+        if (message && !document.querySelector(".scene")) line.scrollIntoView({ block: "nearest" });
     }
 }
 
@@ -107,13 +114,27 @@ function login(button) {
     return assertion(button.dataset.start, button.dataset.finish, { return: button.dataset.return });
 }
 
+// The first of the two dialogs on the account page. Whoever offers the new security key here gets a cancelled dialog,
+// so the error says that this was the confirmation and that the new passkey comes after it.
+async function confirmBeforeAdding() {
+    dispatch("waiting", "confirm it is you, with a passkey you already have.", null, "Step 1 of 2:");
+    try {
+        const result = await assertion("/account/confirm/start", "/account/confirm/finish", {});
+        dispatch("waiting", "now create the new passkey.", null, "Step 2 of 2:");
+        return result.confirmation;
+    } catch (error) {
+        if (error && error.name === "NotAllowedError") throw new Error("Not confirmed, no passkey was added. Use a passkey you already have first, the new one comes after that.");
+        throw error;
+    }
+}
+
 async function register(button) {
     // Only the first-admin setup has these fields, the server ignores them elsewhere
     const body = document.getElementById("username")
         ? { username: fieldValue("username"), displayName: fieldValue("displayName"), email: fieldValue("email") }
         : {};
     // On the account page an existing passkey comes first, invites have none yet
-    if (button.dataset.confirm === "passkey") body.confirmation = (await assertion("/account/confirm/start", "/account/confirm/finish", {})).confirmation;
+    if (button.dataset.confirm === "passkey") body.confirmation = await confirmBeforeAdding();
     const start = await postJson(button.dataset.start, body);
     const options = start.publicKey;
     countdown(options);

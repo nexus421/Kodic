@@ -16,10 +16,13 @@ other apps sign you in without asking, except those the admin set to always ask 
 ## Passkeys
 
 On **Account** you see your passkeys with where they come from and when they were last used. Keep at least two,
-on different devices: with one passkey Kodic shows a warning. Add one with a name and the button: Kodic first asks
-for a passkey you already have, then creates the new one. Rename one with the pencil, remove one with the bin.
+on different devices: with one passkey Kodic shows a warning. Rename one with the pencil, remove one with the bin.
 Removing a passkey signs you out on every other device. The last passkey cannot be removed. Without any of your
 passkeys at hand an admin gives you a passkey link.
+
+Adding one with a name and the button takes two steps, each with its own dialog: first confirm with a passkey you
+already have, then create the new one. A security key works too if it supports FIDO2 and has a PIN or a fingerprint
+reader. Choose it only in the second dialog, in the first one it has no passkey for Kodic yet.
 
 ## Inviting people
 

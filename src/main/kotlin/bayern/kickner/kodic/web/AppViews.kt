@@ -107,7 +107,7 @@ fun FlowContent.accountView(state: AccountState) {
                         +"Add passkey"
                     }
                 }
-                p("muted small") { +"Kodic first asks for a passkey you already have, then creates the new one." }
+                p("muted small") { +"Two steps: first confirm with a passkey you already have, then create the new one." }
                 p("message") { id = "message"; attributes["role"] = "status"; attributes["aria-live"] = "polite" }
             }
         }

@@ -143,6 +143,7 @@ h1, h2 { margin: 0; letter-spacing: -.02em; }
 .message { min-height: 20px; font-size: 14px; color: var(--muted); }
 .message.error { color: var(--bad); }
 .message.ok { color: var(--ok); }
+.message strong { font-weight: 600; color: var(--ink); }
 
 [data-state=idle] .orb { animation: soft 1.1s .7s cubic-bezier(.25, .6, .3, 1) both, float 4s 1.8s ease-in-out infinite; }
 @keyframes float { 50% { transform: translateY(-7px); } }
@@ -385,6 +386,8 @@ a.plain { color: inherit; text-decoration: none; }
     .nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; justify-content: space-around; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); background: rgba(4, 6, 15, .92); border-top: 1px solid var(--line); backdrop-filter: blur(12px); }
     .nav-item { flex-direction: column; gap: 2px; font-size: 11px; padding: 6px 10px; }
     .page { padding: 18px 14px 110px; }
+    /* Scrolled into view it stops above the fixed tab bar */
+    .message { scroll-margin-bottom: calc(84px + env(safe-area-inset-bottom)); }
     .grid.split, .grid.side { grid-template-columns: 1fr; }
     .profile { flex-wrap: wrap; }
     .aside { max-width: none; text-align: left; }

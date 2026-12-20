@@ -156,6 +156,11 @@ class EndToEndTest {
         target.screenshot(Page.ScreenshotOptions().setPath(shots.resolve("$name.png")).setFullPage(false))
     }
 
+    /** Whether the end of the message line can be seen, neither below the window nor behind the tab bar. */
+    private fun messageVisible(target: Page) = target.evalOnSelector(
+        "#message", "e => { const box = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(box.left + 4, box.bottom - 4)); }"
+    ) as Boolean
+
     private fun waitForCallback(target: Page) = target.waitForURL({ it: String -> it.startsWith(callback) }, Page.WaitForURLOptions().setTimeout(15_000.0))
 
     private fun waitForPath(target: Page, path: String) = target.waitForURL({ it: String -> URI(it).path == path }, Page.WaitForURLOptions().setTimeout(15_000.0))
@@ -298,8 +303,20 @@ class EndToEndTest {
         assertContains(phone.textContent("main").orEmpty(), "homelab")
         shot(phone, "account-phone")
 
-        // A normal user confirms with the phone, then the new passkey is created on a second device
+        // A normal user confirms with the phone, then the new passkey is created on a second device. The line under
+        // the button says which of the two dialogs is meant
+        val steps = mutableListOf<String>()
+        val visible = mutableListOf<Boolean>()
+        phone.route("**/account/confirm/start") { route ->
+            steps += phone.textContent("#message").orEmpty()
+            visible += messageVisible(phone)
+            shot(phone, "account-add-passkey-step1-phone")
+            route.resume()
+        }
         phone.route("**/account/passkeys/start") { route ->
+            steps += phone.textContent("#message").orEmpty()
+            visible += messageVisible(phone)
+            shot(phone, "account-add-passkey-step2-phone")
             removePhone()
             virtualAuthenticator(phone)
             route.resume()
@@ -309,6 +326,8 @@ class EndToEndTest {
         shot(phone, "account-add-passkey-phone")
         phone.click("button[data-webauthn=register]")
         phone.waitForSelector("text=Tablet", Page.WaitForSelectorOptions().setTimeout(15_000.0))
+        assertEquals(listOf("Step 1 of 2: confirm it is you, with a passkey you already have.", "Step 2 of 2: now create the new passkey."), steps)
+        assertEquals(listOf(true, true), visible, "the tab bar of the phone must not cover the steps")
         assertEquals(setOf("Phone", "Tablet"), services.passkeys.listForUser(services.users.findByUsername("mia")!!.id).map { it.label }.toSet())
 
         phone.navigate(authorizeUrl("kovexy", "p1"))
@@ -371,6 +390,10 @@ class EndToEndTest {
         attacker.click("button[data-webauthn=register]")
         // The thief's authenticator holds no passkey of the admin, the confirmation fails (at the latest after the 60 s dialog)
         attacker.waitForSelector("#message.error", Page.WaitForSelectorOptions().setTimeout(75_000.0))
+        // The same happens to a user who offers the new security key in the first dialog, so the error says what to do
+        assertEquals("Not confirmed, no passkey was added. Use a passkey you already have first, the new one comes after that.", attacker.textContent("#message"))
+        attacker.locator("#message").scrollIntoViewIfNeeded()
+        shot(attacker, "account-add-passkey-not-confirmed")
         assertEquals(before, services.passkeys.listForUser(services.users.findByUsername("marvin")!!.id).size, "no passkey without a confirmation")
 
         attacker.navigate("$issuer/admin/apps/new")
