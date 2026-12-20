@@ -23,6 +23,9 @@ Kodic decides who may enter every app behind it. This page says what it protects
   no usable token. Access tokens are opaque, deleted with their user and rejected while the user is disabled.
 - **Sessions** last 12 hours by default, at most 24, and are replaced on every login (no session fixation). The
   cookie is `__Host-kodic_session`, `Secure`, `HttpOnly`, `SameSite=Lax`.
+- **Time zone cookie** `__Host-kodic_tz`, set by `kodic.js` and kept for a year, holds only the name of the browser's
+  time zone. It decides how pages show times and nothing else, is never stored or logged, and an unknown value falls
+  back to the server's zone.
 - **Every form post and passkey call** must carry the issuer's `Origin` (CSRF protection).
   `Referrer-Policy: same-origin` keeps browsers sending it.
 - **Strict Content Security Policy**: own scripts and styles only, no inline script, no framing, forms only to Kodic

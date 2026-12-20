@@ -15,6 +15,9 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZonedDateTime
 
 /**
  * Name of the session cookie. The `__Host-` prefix makes the browser insist on `Secure`, `Path=/` and no `Domain`,
@@ -38,6 +41,19 @@ fun ApplicationCall.setSessionCookie(value: String, maxAgeSeconds: Long) {
 fun ApplicationCall.clearSessionCookie() {
     response.headers.append(HttpHeaders.SetCookie, "$SESSION_COOKIE=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax")
 }
+
+/**
+ * Name of the cookie in which `kodic.js` sends the browser's time zone, for example `Europe/Berlin`. It only decides
+ * how pages show times, so a wrong value does no harm.
+ */
+const val TIME_ZONE_COOKIE = "__Host-kodic_tz"
+
+/** The zone called [name], the server's own zone when the name is missing or unknown. */
+internal fun browserZone(name: String?): ZoneId = runCatching { ZoneId.of(name.orEmpty()) }.getOrElse { ZoneId.systemDefault() }
+
+/** The current time in the browser's zone. Views show every time in the zone of this value. */
+internal fun ApplicationCall.localNow(services: Services): ZonedDateTime =
+    Instant.ofEpochMilli(services.clock()).atZone(browserZone(request.cookies.rawCookies[TIME_ZONE_COOKIE]))
 
 /**
  * The client's address. Behind the reverse proxy the connection peer is always the proxy, so the last

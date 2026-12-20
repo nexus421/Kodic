@@ -39,7 +39,7 @@ fun Route.adminRoutes(services: Services) {
         val app = query["app"]?.ifBlank { null }
         val filter = AuditFilter(user = user, category = category, app = app, since = period.millis?.let { now - it })
         val page = services.audit.query(filter, page = query["page"]?.toIntOrNull() ?: 0)
-        val state = ActivityState(session.user, page, user, category, app, period, services.users.list().map { it.username }, services.clients.all().map { it.name }, now)
+        val state = ActivityState(session.user, page, user, category, app, period, services.users.list().map { it.username }, services.clients.all().map { it.name }, call.localNow(services))
         call.respondAppPage("Activity", session.user, Section.ACTIVITY) { activityView(state) }
     }
 
@@ -100,7 +100,7 @@ private suspend fun ApplicationCall.respondAdminOutcome(services: Services, sess
     when (outcome) {
         is Outcome.Redirect -> respondRedirect(outcome.path)
         is Outcome.ShowLink -> {
-            val state = LinkState(session.user, outcome.title, services.config.issuer + outcome.path, outcome.username, outcome.expiresAt, outcome.details, services.clock())
+            val state = LinkState(session.user, outcome.title, services.config.issuer + outcome.path, outcome.username, outcome.expiresAt, outcome.details, localNow(services))
             respondAppPage(outcome.title, session.user, Section.ADMIN) { linkView(state) }
         }
 
@@ -152,7 +152,7 @@ private suspend fun ApplicationCall.respondUsers(
         lastUse = services.passkeys.lastUseByUser(),
         invites = services.invites.openInvites(),
         knownGroups = services.knownGroups(),
-        now = services.clock()
+        now = localNow(services)
     )
     respondAppPage("Users", session.user, Section.ADMIN, status, notice, error) { adminUsersView(state) }
 }
@@ -166,6 +166,6 @@ private suspend fun ApplicationCall.respondUserEdit(
     status: HttpStatusCode = HttpStatusCode.OK
 ) {
     val user = services.users.findById(userId) ?: return respondUsers(services, session, error = "User not found.", status = HttpStatusCode.NotFound)
-    val state = UserEditState(session.user, user, services.passkeys.listForUser(user.id), services.knownGroups(), services.clock())
+    val state = UserEditState(session.user, user, services.passkeys.listForUser(user.id), services.knownGroups(), localNow(services))
     respondAppPage(user.displayName, session.user, Section.ADMIN, status, notice, error) { userEditView(state) }
 }

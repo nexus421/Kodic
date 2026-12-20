@@ -47,6 +47,9 @@ import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.nio.file.Files
 import java.nio.file.Path
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Base64
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -54,6 +57,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+
+/** The zone of the admin's browser. Its odd offset (+05:45) is not the zone of any machine that runs this test. */
+private const val BROWSER_ZONE = "Asia/Kathmandu"
 
 /**
  * The whole flow in a real Chromium: first admin setup with a passkey, adding apps with passkey confirmation, OIDC
@@ -105,7 +111,7 @@ class EndToEndTest {
 
         playwright = Playwright.create()
         browser = playwright.chromium().launch(BrowserType.LaunchOptions().setHeadless(true))
-        admin = browser.newContext(Browser.NewContextOptions().setViewportSize(1440, 900).setReducedMotion(com.microsoft.playwright.options.ReducedMotion.REDUCE))
+        admin = browser.newContext(Browser.NewContextOptions().setViewportSize(1440, 900).setTimezoneId(BROWSER_ZONE).setReducedMotion(com.microsoft.playwright.options.ReducedMotion.REDUCE))
         page = admin.newPage()
         virtualAuthenticator(page)
     }
@@ -166,6 +172,8 @@ class EndToEndTest {
         assertContains(page.textContent("main").orEmpty(), "Marvin")
         assertContains(page.textContent("main").orEmpty(), "Laptop")
         assertTrue(services.users.findByUsername("marvin")!!.isAdmin)
+        val signedInAt = Instant.ofEpochMilli(services.audit.query().entries.first().millis).atZone(ZoneId.of(BROWSER_ZONE))
+        assertContains(page.textContent("main").orEmpty(), signedInAt.format(DateTimeFormatter.ofPattern("HH:mm")), message = "times are shown in the browser's zone")
         shot(page, "account")
     }
 

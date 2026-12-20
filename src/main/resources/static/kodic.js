@@ -1,7 +1,10 @@
 // The only script of Kodic. Passkey ceremonies for buttons with data-webauthn="login" or "register", the passkey
-// confirmation of forms and buttons with data-confirm="passkey" (step-up in the admin area), and copy buttons. The look follows one state: dispatch() changes data-state on the scene, render() only updates texts,
+// confirmation of forms and buttons with data-confirm="passkey" (step-up in the admin area), copy buttons and the time zone cookie. The look follows one state: dispatch() changes data-state on the scene, render() only updates texts,
 // everything visible hangs on that attribute in kodic.css. No library, no build step, no innerHTML.
 "use strict";
+
+// The server renders every time in this zone. The cookie outlives the session, so it is there after a browser restart.
+document.cookie = "__Host-kodic_tz=" + Intl.DateTimeFormat().resolvedOptions().timeZone + "; Path=/; Max-Age=31536000; Secure; SameSite=Lax";
 
 const state = { value: "idle" };
 

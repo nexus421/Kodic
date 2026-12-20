@@ -21,7 +21,7 @@ import kotlinx.serialization.json.put
 fun Route.appRoutes(services: Services) {
     get("/admin/apps") {
         val session = call.adminPage(services) ?: return@get
-        val state = AppListState(session.user, services.clients.all(), services.clock())
+        val state = AppListState(session.user, services.clients.all(), call.localNow(services))
         call.respondAppPage("Apps", session.user, Section.ADMIN, notice = noticeText(call.request.queryParameters["notice"])) { appListView(state) }
     }
 
@@ -138,7 +138,7 @@ private suspend fun ApplicationCall.respondAppForm(
         knownGroups = (services.knownGroups() + form.groups).toSortedSet().toList(),
         sendsPkce = client != null && client.id in services.clientHints.clientsSendingPkce(),
         issuer = services.config.issuer,
-        now = services.clock()
+        now = localNow(services)
     )
     respondAppPage(client?.name ?: "Add an app", session.user, Section.ADMIN, status, notice, error) { appFormView(state) }
 }

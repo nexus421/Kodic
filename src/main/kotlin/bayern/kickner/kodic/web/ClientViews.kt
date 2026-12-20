@@ -32,6 +32,7 @@ import kotlinx.html.th
 import kotlinx.html.thead
 import kotlinx.html.tr
 import kotlinx.html.ul
+import java.time.ZonedDateTime
 
 /** The example app in every hint: Kodic's sister project. */
 private const val EXAMPLE_REDIRECT_URI = "https://dirl.example.com/auth/callback"
@@ -39,7 +40,7 @@ private const val EXAMPLE_REDIRECT_URI = "https://dirl.example.com/auth/callback
 // ---------------------------------------------------------------- list
 
 /** The app list. */
-data class AppListState(val viewer: User, val clients: List<Client>, val now: Long)
+data class AppListState(val viewer: User, val clients: List<Client>, val now: ZonedDateTime)
 
 /** Every app with type, who may sign in and the last sign-in. */
 fun FlowContent.appListView(state: AppListState) {
@@ -108,7 +109,7 @@ data class AppFormState(
     val knownGroups: List<String>,
     val sendsPkce: Boolean,
     val issuer: String,
-    val now: Long
+    val now: ZonedDateTime
 )
 
 /** Four numbered questions for a new app, or the settings plus connection values of an existing one. */

@@ -31,7 +31,7 @@ fun Route.accountRoutes(services: Services) {
             // Only this account's history, not that of a deleted one with the same name, and no admin's address
             activity = services.audit.query(AuditFilter(user = user.username, since = user.createdAt), pageSize = ACCOUNT_ACTIVITY).entries
                 .map { if (it.actor == user.username) it else it.copy(ip = null) },
-            now = services.clock()
+            now = call.localNow(services)
         )
         call.respondAppPage("Account", user, Section.ACCOUNT, notice = noticeText(call.request.queryParameters["notice"])) { accountView(state) }
     }

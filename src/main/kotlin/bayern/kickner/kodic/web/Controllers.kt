@@ -3,7 +3,6 @@ package bayern.kickner.kodic.web
 import bayern.kickner.kodic.ResultOf2
 import bayern.kickner.kodic.audit.AuditAction
 import bayern.kickner.kodic.notify.KodicEvent
-import bayern.kickner.kodic.notify.formatTimestamp
 import bayern.kickner.kodic.user.Profile
 import bayern.kickner.kodic.user.User
 
@@ -194,7 +193,7 @@ class AdminController(private val services: Services) {
                     path = invite.path,
                     username = user.username,
                     expiresAt = invite.expiresAt,
-                    details = listOf("Account" to "@${user.username}", "Valid until" to formatTimestamp(invite.expiresAt))
+                    details = listOf("Account" to "@${user.username}")
                 )
             }
         }

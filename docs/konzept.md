@@ -313,7 +313,7 @@ Referenz: Design-Canvas in Claude (privat), Boards "H · Finaler Kandidat", "Ico
 ### Regeln
 
 - Kein Inline-Skript, kein `innerHTML`, kein `unsafe {}` in kotlinx.html (strenge CSP).
-- JS nur für WebAuthn und Zustandswechsel, Richtwert höchstens 200 Zeilen in einer Datei.
+- JS nur für WebAuthn, Zustandswechsel und das Zeitzonen-Cookie, Richtwert höchstens 200 Zeilen in einer Datei.
 - Animationen nur in CSS. Bei `prefers-reduced-motion` alles sofort und ohne Bewegung.
 - Icons nur, wo sie Bedeutung tragen (Navigation, Gerätetyp, Aktionen, Status), nach Material-Regeln: einheitliche Größe 20/24 px, ein Stil, Icon-Buttons immer mit `aria-label`.
 - Touch-Ziele mindestens 44 px, Kontrast mindestens 4.5:1.
@@ -324,7 +324,7 @@ Referenz: Design-Canvas in Claude (privat), Boards "H · Finaler Kandidat", "Ico
 - PKCE `S256`, für public Clients Pflicht, Codes 60 s und einmalig, Redirect-URIs exakt.
 - Client-Secrets erzeugt Kodic, zeigt sie einmal und speichert nur den SHA-256-Hash. Vergleich in konstanter Zeit.
 - Step-up für Apps: Jede App-Änderung (anlegen, speichern, neues Secret, löschen) verlangt direkt davor den Passkey des Admins (`userVerification: required`, nur seine eigenen Passkeys). Die Bestätigung ist ein Einmal-Nachweis, an die Session gebunden, 2 Minuten gültig, im Speicher. Grund: Ohne Consent-Seite würde eine geklaute Admin-Session mit einer fremden Redirect-URI still Logins abgreifen. Jede Änderung landet im Audit und per Webhook mit den Redirect-URIs. Dasselbe gilt für Rollenwechsel (`/admin/users/{id}/role`): Admin machen oder Rolle entziehen nur mit Passkey, nie die eigene Rolle, der letzte aktive Admin bleibt. Der Rest der Benutzerverwaltung hat bewusst kein Step-up.
-- Cookies: `__Host-` Präfix, `Secure`, `HttpOnly`, `SameSite=Lax`, `Path=/`.
+- Cookies: `__Host-` Präfix, `Secure`, `HttpOnly`, `SameSite=Lax`, `Path=/`. Ausnahme ohne `HttpOnly`: `__Host-kodic_tz`, das Skript setzt darin die Zeitzone des Browsers, nur für die Anzeige von Zeiten.
 - CSRF: Origin-Prüfung bei allen Formular-POSTs. Clickjacking: `frame-ancestors 'none'`.
 - Rate-Limit pro IP, `iss` im Authorization-Response (RFC 9207), keine personenbezogenen Daten im User-Handle.
 - Session absolut 12 h (höchstens 24 h). Danach einmal am Tag den Passkey.

@@ -36,19 +36,17 @@ import kotlinx.html.tr
 import kotlinx.html.ul
 import java.net.URLEncoder
 import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
+import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 private val dayFormat = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)
 private val timeFormat = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH)
 
-/** "Today", "Yesterday" or a date, in the host's zone. */
-fun dayLabel(millis: Long, now: Long): String {
-    val zone = ZoneId.systemDefault()
-    val day = Instant.ofEpochMilli(millis).atZone(zone).toLocalDate()
-    val today = LocalDate.ofInstant(Instant.ofEpochMilli(now), zone)
+/** "Today", "Yesterday" or a date, in the zone of [now]. */
+fun dayLabel(millis: Long, now: ZonedDateTime): String {
+    val day = Instant.ofEpochMilli(millis).atZone(now.zone).toLocalDate()
+    val today = now.toLocalDate()
     return when (day) {
         today -> "Today"
         today.minusDays(1) -> "Yesterday"
@@ -56,14 +54,14 @@ fun dayLabel(millis: Long, now: Long): String {
     }
 }
 
-/** "Today 09:12", "Yesterday 21:40" or "3 Dec 2026 18:02". */
-fun shortTime(millis: Long, now: Long): String =
-    "${dayLabel(millis, now)} ${timeFormat.format(Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()))}"
+/** "Today 09:12", "Yesterday 21:40" or "3 Dec 2026 18:02", in the zone of [now]. */
+fun shortTime(millis: Long, now: ZonedDateTime): String =
+    "${dayLabel(millis, now)} ${timeFormat.format(Instant.ofEpochMilli(millis).atZone(now.zone))}"
 
 // ---------------------------------------------------------------- account
 
 /** Everything the account page shows. */
-data class AccountState(val user: User, val passkeys: List<Passkey>, val activity: List<AuditEntry>, val now: Long)
+data class AccountState(val user: User, val passkeys: List<Passkey>, val activity: List<AuditEntry>, val now: ZonedDateTime)
 
 /** The signed-in user's page: profile, passkeys, own activity. */
 fun FlowContent.accountView(state: AccountState) {
@@ -126,7 +124,7 @@ private fun passkeyIcon(passkey: Passkey): Icon = when {
     else -> Icon.PASSKEY
 }
 
-private fun FlowContent.passkeyRow(passkey: Passkey, now: Long, editable: Boolean) {
+private fun FlowContent.passkeyRow(passkey: Passkey, now: ZonedDateTime, editable: Boolean) {
     div("row") {
         span("tile") { icon(passkeyIcon(passkey)) }
         div("row-text") {
@@ -171,7 +169,7 @@ private fun AuditCategory.icon() = when (this) {
     AuditCategory.PROBLEM -> Icon.WARNING_FILLED
 }
 
-private fun FlowContent.eventRow(entry: AuditEntry, now: Long, showUser: Boolean) {
+private fun FlowContent.eventRow(entry: AuditEntry, now: ZonedDateTime, showUser: Boolean) {
     div("row event ${entry.action.category.css()}") {
         span("dot") { icon(entry.action.category.icon(), 16) }
         div("row-text") {
@@ -200,7 +198,7 @@ data class AdminUsersState(
     val lastUse: Map<String, Long>,
     val invites: List<OpenInvite>,
     val knownGroups: List<String>,
-    val now: Long
+    val now: ZonedDateTime
 )
 
 /** Tabs of the admin area. */
@@ -291,7 +289,7 @@ fun FlowContent.adminUsersView(state: AdminUsersState) {
                             td { attributes["data-label"] = "Last used"; +"never" }
                             td {
                                 attributes["data-label"] = "Status"
-                                val hours = ((invite.expiresAt - state.now) / 3_600_000).coerceAtLeast(0)
+                                val hours = ((invite.expiresAt - state.now.toInstant().toEpochMilli()) / 3_600_000).coerceAtLeast(0)
                                 badge("Invited · ${hours} h left", BadgeKind.WARN)
                             }
                             td("cell-actions") { iconAction("/admin/invites/${invite.id}/revoke", Icon.DELETE, "Revoke invite for ${invite.username}", danger = true) }
@@ -316,7 +314,7 @@ fun FlowContent.adminUsersView(state: AdminUsersState) {
 }
 
 /** The edit page of one user. */
-data class UserEditState(val viewer: User, val user: User, val passkeys: List<Passkey>, val knownGroups: List<String>, val now: Long)
+data class UserEditState(val viewer: User, val user: User, val passkeys: List<Passkey>, val knownGroups: List<String>, val now: ZonedDateTime)
 
 /** Profile form, passkeys and actions for one user. */
 fun FlowContent.userEditView(state: UserEditState) {
@@ -380,7 +378,7 @@ fun FlowContent.userEditView(state: UserEditState) {
 }
 
 /** A freshly created invite or passkey link, shown once. */
-data class LinkState(val viewer: User, val title: String, val url: String, val username: String, val expiresAt: Long, val details: List<Pair<String, String>>, val now: Long)
+data class LinkState(val viewer: User, val title: String, val url: String, val username: String, val expiresAt: Long, val details: List<Pair<String, String>>, val now: ZonedDateTime)
 
 /** Shows the link with a copy button and what it does. */
 fun FlowContent.linkView(state: LinkState) {
@@ -428,7 +426,7 @@ data class ActivityState(
     val period: Period,
     val usernames: List<String>,
     val apps: List<String>,
-    val now: Long
+    val now: ZonedDateTime
 ) {
     /** The query string for [page] with the current filter. */
     fun link(page: Int): String {
