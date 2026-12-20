@@ -141,6 +141,7 @@ private fun FlowContent.newAppView(state: AppFormState) {
                 }
                 step(4, "Who may sign in?") {
                     accessFields(state)
+                    alwaysPasskeyField(form)
                 }
                 div("step") {
                     span {}
@@ -180,6 +181,7 @@ private fun FlowContent.editAppView(state: AppFormState, client: Client) {
                 textField("name", "Name", form.name, required = true, maxLength = MAX_CLIENT_NAME, hint = "Shown on the sign-in page.")
                 redirectFields(form)
                 fieldSetLike("Who may sign in?") { accessFields(state) }
+                alwaysPasskeyField(form)
                 if (client.isPublic.not()) {
                     details("more") {
                         if (form.pkce.not()) attributes["open"] = "open"
@@ -276,6 +278,17 @@ private fun FlowContent.accessFields(state: AppFormState) {
                 input(type = InputType.checkBox, name = "groups") { value = group; checked = group in form.groups }
                 span { +group }
             }
+        }
+    }
+}
+
+/** The switch for sensitive apps. The hint names the limit: Kodic cannot end the session the app keeps itself. */
+private fun FlowContent.alwaysPasskeyField(form: AppForm) {
+    label("check") {
+        input(type = InputType.checkBox, name = "alwaysPasskey") { value = "true"; checked = form.alwaysPasskey }
+        span {
+            +"Always ask for the passkey"
+            span("field-hint") { +"For sensitive apps. Being signed in to Kodic is not enough, every sign-in to this app needs the passkey again. How long you then stay signed in is up to the app." }
         }
     }
 }

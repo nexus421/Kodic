@@ -60,10 +60,7 @@ class PasskeyVerificationTest {
     }
 
     /** A passkey stored for [user]. */
-    private fun passkeyOf(user: User): SoftPasskey = SoftPasskey().also { passkey ->
-        val registration = assertIs<ResultOf2.Success<Pair<PendingIdentity, VerifiedRegistration>>>(register(user, passkey)).value.second
-        services.passkeys.add(user.id, registration, "Test")
-    }
+    private fun passkeyOf(user: User): SoftPasskey = services.passkeyOf(user)
 
     private fun login(passkey: SoftPasskey, answer: Answer = Answer()): ResultOf2<User, PasskeyError> {
         val start = service.startLogin()

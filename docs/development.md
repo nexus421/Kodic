@@ -104,7 +104,7 @@ script right after an update.
 | `db` | Exposed tables, `openDatabase()` |
 | `user` | `UserRepository`, `InviteService`, profiles and groups |
 | `passkey` | Yubico adapter, `PasskeyService`, `PasskeyRepository`, `CeremonyStore` |
-| `session` | `SessionService`, `Confirmations` (one-time passkey step-up for app and role changes) |
+| `session` | `SessionService`, `Confirmations` (one-time passkey step-up for new passkeys, app and role changes) |
 | `oidc` | `SigningKeys` (rotation), `ClientRepository` (apps), `AuthorizationService`, `TokenService`, claims, discovery, client hints |
 | `audit` | `AuditLog` (`jsonl`, one file per month), actions, filter |
 | `notify` | `WebhookNotifier`, `FailedLoginAggregator` |
@@ -139,9 +139,9 @@ The number of stars in `Layout.kt` (`TWINKLES`, `GLINTS`) must match the `:nth-c
 | `/login`, `/login/start`, `/login/finish` | Passkey login |
 | `/invite/{token}`, `.../start`, `.../finish` | Invite and passkey links |
 | `/account`, `/account/passkeys/...` | Own account |
+| `POST /account/confirm/start`, `/account/confirm/finish` | Passkey confirmation before a new passkey, an app or role change |
 | `/admin`, `/admin/users/{id}`, `.../role`, `/admin/invites`, `/admin/activity` | Administration |
 | `/admin/apps`, `/admin/apps/new`, `/admin/apps/{id}`, `.../secret`, `.../delete` | Apps |
-| `POST /admin/confirm/start`, `/admin/confirm/finish` | Passkey confirmation before an app or role change |
 
 ## Code style
 

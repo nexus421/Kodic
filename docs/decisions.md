@@ -14,15 +14,23 @@ Short list of what was decided and why. Reviews do not report these again. The r
 - **Admins are equal.** The first account is an admin, invites are users unless the admin ticks the role, any admin
   can make a user an admin or take the role back with a fresh passkey. Nobody changes his own role, the last active
   admin stays. The admin role is no group: groups only decide about apps.
-- **Step-up also guards the way to a new admin passkey**: an admin adding a passkey, a passkey link for an admin and
-  an admin invite. A new passkey passes every later step-up, so a session alone must not be able to create one. The
-  invite and passkey link forms always ask, the server only insists where admin rights are at stake.
+- **Step-up also guards the way to a new passkey**: everyone who adds one to the own account, a passkey link for an
+  admin and an admin invite. A new passkey signs in and passes every later step-up, so a session alone must not be
+  able to create one. The invite and passkey link forms always ask, the server only insists where admin rights are at
+  stake. The price: who lost the device with the passkey and has only an open session left needs a passkey link from
+  an admin, Kodic cannot tell that case from a thief.
 - **No step-up for groups, profiles and passkey links of normal users.** A stolen admin session or an unlocked
   computer can use them to get into the apps. Accepted: locking the computer is the user's job, and more
   confirmations would only be in the way.
 - **`prompt=login` and `max_age` are requests, not a guarantee.** They travel in the browser's address, so whoever
-  has the session can remove them. Kodic cannot notice that. An app that insists on a fresh sign-in has to check
-  `auth_time` in the ID token, which Kodic always sends.
+  has the session can remove them. Kodic cannot notice that. An app that insists on a fresh sign-in checks
+  `auth_time` in the ID token, which Kodic always sends, or the admin ticks the next point for it.
+- **"Always ask for the passkey" per app**, off by default. The app gets a code only when the last passkey sign-in is
+  at most 60 seconds old, `prompt=none` always ends with `login_required`. It depends only on what the server knows,
+  so it works for apps that never look at `auth_time`. A time instead of a one-time proof per app: the sign-in time is
+  already in the session, every sign-in replaces the old session, and two tabs or a reload just work. Accepted for
+  that: within the 60 seconds a sign-in for another app counts too. The 60 seconds are fixed, they only cover the way
+  back from the login page. Kodic cannot end the session the app keeps itself.
 - **Groups** as plain names per user, `groups` claim with scope `groups`, `allowedGroups` per client. No custom
   claims beyond that.
 - **Only the claims Kodic keeps**: `sub`, `preferred_username`, `name`, `email`, `email_verified`, `groups`. Scope

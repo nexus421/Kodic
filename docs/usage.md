@@ -10,15 +10,16 @@ phone creates the passkey, then you are signed in. A restart without users repla
 
 An app sends you to Kodic, the page says which app ("Sign in to Dirl"). Tap the button, confirm with your
 fingerprint, face or device PIN, and you are back in the app. While your Kodic session lasts (12 hours by default)
-other apps sign you in without asking. A passkey works from the same device, from a synced password manager
+other apps sign you in without asking, except those the admin set to always ask for the passkey. A passkey works from the same device, from a synced password manager
 (iCloud, Google, Bitwarden ...) or from a phone nearby.
 
 ## Passkeys
 
 On **Account** you see your passkeys with where they come from and when they were last used. Keep at least two,
-on different devices: with one passkey Kodic shows a warning. Add one with a name and the button, rename one with
-the pencil, remove one with the bin. Removing a passkey signs you out on every other device. The last passkey
-cannot be removed.
+on different devices: with one passkey Kodic shows a warning. Add one with a name and the button: Kodic first asks
+for a passkey you already have, then creates the new one. Rename one with the pencil, remove one with the bin.
+Removing a passkey signs you out on every other device. The last passkey cannot be removed. Without any of your
+passkeys at hand an admin gives you a passkey link.
 
 ## Inviting people
 
@@ -54,6 +55,11 @@ questions:
 3. The redirect URI, which the app names in its OIDC settings, for Dirl `https://dirl.example.com/auth/callback`.
    Optionally the address after sign-out.
 4. Who may sign in: everyone, or only members of groups ticked from the existing ones.
+
+**Always ask for the passkey** is for sensitive apps. Being signed in to Kodic is then not enough, every sign-in to
+this app asks for the passkey again, whatever the app itself asks for. Other apps are not affected. Kodic only guards
+the sign-in: how long you then stay signed in is up to the app, so set a short session there too. Apps that renew
+their sign-in silently in the background (`prompt=none`) get `login_required` and have to send you to Kodic.
 
 Every change to an app (add, save, new secret, delete) asks for your passkey once more. A stolen session alone
 cannot add an app or bend its redirect URI.

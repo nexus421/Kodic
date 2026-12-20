@@ -1,5 +1,5 @@
 // The only script of Kodic. Passkey ceremonies for buttons with data-webauthn="login" or "register", the passkey
-// confirmation of forms and buttons with data-confirm="passkey" (step-up in the admin area), copy buttons and the time zone cookie. The look follows one state: dispatch() changes data-state on the scene, render() only updates texts,
+// confirmation of forms and buttons with data-confirm="passkey" (step-up), copy buttons and the time zone cookie. The look follows one state: dispatch() changes data-state on the scene, render() only updates texts,
 // everything visible hangs on that attribute in kodic.css. No library, no build step, no innerHTML.
 "use strict";
 
@@ -112,8 +112,8 @@ async function register(button) {
     const body = document.getElementById("username")
         ? { username: fieldValue("username"), displayName: fieldValue("displayName"), email: fieldValue("email") }
         : {};
-    // Admins confirm with an existing passkey before a new one is added
-    if (button.dataset.confirm === "passkey") body.confirmation = (await assertion("/admin/confirm/start", "/admin/confirm/finish", {})).confirmation;
+    // On the account page an existing passkey comes first, invites have none yet
+    if (button.dataset.confirm === "passkey") body.confirmation = (await assertion("/account/confirm/start", "/account/confirm/finish", {})).confirmation;
     const start = await postJson(button.dataset.start, body);
     const options = start.publicKey;
     countdown(options);
@@ -159,7 +159,7 @@ async function confirmAndSubmit(form, event) {
     form.dataset.busy = "true";
     show("Confirm with your passkey on your device.");
     try {
-        const result = await assertion("/admin/confirm/start", "/admin/confirm/finish", {});
+        const result = await assertion("/account/confirm/start", "/account/confirm/finish", {});
         form.querySelector("input[name=confirmation]").value = result.confirmation;
         show("Confirmed. One moment…", "ok");
         form.submit();

@@ -70,6 +70,16 @@ class ClientRepositoryTest {
     }
 
     @Test
+    fun `always asking for the passkey is off by default and is stored`() {
+        assertEquals(false, created().client.alwaysPasskey)
+        assertEquals(false, clients.find("dirl")!!.alwaysPasskey)
+        assertEquals(true, (clients.update("dirl", dirl.copy(alwaysPasskey = true)) as ResultOf2.Success).value.alwaysPasskey)
+        assertEquals(false, (clients.update("dirl", dirl) as ResultOf2.Success).value.alwaysPasskey)
+        created(dirl.copy(name = "Vault", alwaysPasskey = true))
+        assertEquals(true, clients.find("vault")!!.alwaysPasskey)
+    }
+
+    @Test
     fun `update keeps the secret, renew replaces it, delete removes the app`() {
         val created = created()
         val updated = (clients.update("dirl", dirl.copy(name = "Dirl SSH", allowedGroups = setOf("admins"))) as ResultOf2.Success).value

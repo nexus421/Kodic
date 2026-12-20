@@ -44,6 +44,7 @@ private const val MAX_CLIENT_ID = 40
  * or native app). The secret itself exists only in the answer to the admin who created it.
  * @property pkce Require PKCE (`S256`). Only a client with secret may switch it off, for apps that cannot do PKCE.
  * A challenge that such a client sends anyway is still checked.
+ * @property alwaysPasskey A running session is not enough for this app, see [AuthorizationService.decide].
  * @property allowedGroups Empty: every user may sign in. Otherwise only members of at least one of these groups.
  * @property redirectUris Compared character by character, no wildcards.
  * @property postLogoutRedirectUris Allowed targets after RP-initiated logout.
@@ -54,6 +55,7 @@ data class Client(
     val name: String,
     val secretHash: String?,
     val pkce: Boolean = true,
+    val alwaysPasskey: Boolean = false,
     val allowedGroups: List<String> = emptyList(),
     val redirectUris: List<String>,
     val postLogoutRedirectUris: List<String> = emptyList(),
@@ -77,7 +79,8 @@ data class ClientSettings(
     val redirectUris: List<String>,
     val postLogoutRedirectUris: List<String> = emptyList(),
     val allowedGroups: Set<String> = emptySet(),
-    val pkce: Boolean = true
+    val pkce: Boolean = true,
+    val alwaysPasskey: Boolean = false
 )
 
 /**
@@ -140,6 +143,7 @@ class ClientRepository(
                 name = clean.name,
                 secretHash = secret?.let(::sha256Hex),
                 pkce = clean.pkce,
+                alwaysPasskey = clean.alwaysPasskey,
                 allowedGroups = clean.allowedGroups.sorted(),
                 redirectUris = clean.redirectUris,
                 postLogoutRedirectUris = clean.postLogoutRedirectUris,
@@ -160,6 +164,7 @@ class ClientRepository(
             Clients.update({ Clients.id eq clientId }) {
                 it[name] = clean.name
                 it[pkce] = clean.pkce
+                it[alwaysPasskey] = clean.alwaysPasskey
                 it[allowedGroups] = clean.allowedGroups.sorted().joinToString(" ")
                 it[redirectUris] = clean.redirectUris.joinToString("\n")
                 it[postLogoutRedirectUris] = clean.postLogoutRedirectUris.joinToString("\n")
@@ -225,6 +230,7 @@ class ClientRepository(
             it[name] = client.name
             it[secretHash] = client.secretHash
             it[pkce] = client.pkce
+            it[alwaysPasskey] = client.alwaysPasskey
             it[allowedGroups] = client.allowedGroups.joinToString(" ")
             it[redirectUris] = client.redirectUris.joinToString("\n")
             it[postLogoutRedirectUris] = client.postLogoutRedirectUris.joinToString("\n")
@@ -252,7 +258,8 @@ class ClientRepository(
         redirectUris = redirectUris.map { it.trim() }.filter { it.isNotEmpty() }.distinct(),
         postLogoutRedirectUris = postLogoutRedirectUris.map { it.trim() }.filter { it.isNotEmpty() }.distinct(),
         allowedGroups = allowedGroups.map { it.trim().lowercase() }.filter { it.isNotEmpty() }.toSet(),
-        pkce = pkce
+        pkce = pkce,
+        alwaysPasskey = alwaysPasskey
     )
 
     private fun ResultRow.toClient() = Client(
@@ -260,6 +267,7 @@ class ClientRepository(
         name = this[Clients.name],
         secretHash = this[Clients.secretHash],
         pkce = this[Clients.pkce],
+        alwaysPasskey = this[Clients.alwaysPasskey],
         allowedGroups = this[Clients.allowedGroups].split(' ').filter { it.isNotEmpty() },
         redirectUris = this[Clients.redirectUris].lines().filter { it.isNotEmpty() },
         postLogoutRedirectUris = this[Clients.postLogoutRedirectUris].lines().filter { it.isNotEmpty() },

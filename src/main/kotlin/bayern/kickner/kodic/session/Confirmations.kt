@@ -8,9 +8,9 @@ import kotlin.time.Duration.Companion.minutes
 val CONFIRMATION_TTL: Duration = 2.minutes
 
 /**
- * One-time proofs that the signed-in admin just confirmed with a passkey (step-up). A proof belongs to one session
- * and works for exactly one change, so a stolen session cookie alone cannot add, change or delete an app. Kept in
- * memory, a restart only means confirming again.
+ * One-time proofs that the signed-in user just confirmed with a passkey (step-up). A proof belongs to one session
+ * and works for exactly one change, so a stolen session cookie alone cannot add a passkey, change an app or give
+ * someone the admin role. Kept in memory, a restart only means confirming again.
  */
 class Confirmations(clock: () -> Long = System::currentTimeMillis) {
     private val store = CeremonyStore<String>(CONFIRMATION_TTL, maxEntries = 1_000, clock = clock)

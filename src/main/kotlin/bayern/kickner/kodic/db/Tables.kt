@@ -112,6 +112,7 @@ object Clients : Table("clients") {
     val name = varchar("name", 60)
     val secretHash = varchar("secret_hash", HASH_LENGTH).nullable()
     val pkce = bool("pkce")
+    val alwaysPasskey = bool("always_passkey").default(false)
     val allowedGroups = text("allowed_groups").default("")
     val redirectUris = text("redirect_uris")
     val postLogoutRedirectUris = text("post_logout_redirect_uris").default("")

@@ -1,6 +1,5 @@
 package bayern.kickner.kodic.web
 
-import bayern.kickner.kodic.ResultOf2
 import bayern.kickner.kodic.session.ActiveSession
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.Parameters
@@ -11,12 +10,10 @@ import io.ktor.server.routing.Route
 import io.ktor.server.routing.RoutingContext
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 
 /**
  * App management in the admin area: list, add, edit, new secret, delete. Every change needs a fresh passkey
- * confirmation (`/admin/confirm/...`), which `kodic.js` gets right before it submits the form.
+ * confirmation (`/account/confirm/...`), which `kodic.js` gets right before it submits the form.
  */
 fun Route.appRoutes(services: Services) {
     get("/admin/apps") {
@@ -37,22 +34,6 @@ fun Route.appRoutes(services: Services) {
         call.respondAppForm(services, session, client.id, AppForm.of(client), notice = noticeText(call.request.queryParameters["notice"]))
     }
 
-    post("/admin/confirm/start") {
-        val session = call.confirmingAdmin(services) ?: return@post
-        call.respondCeremony(services.passkeyService.startConfirmation(session.user))
-    }
-
-    post("/admin/confirm/finish") {
-        val session = call.confirmingAdmin(services) ?: return@post
-        val body = call.receiveJsonObject() ?: return@post call.respondJsonError("Invalid request")
-        val ceremonyId = body.string("ceremonyId") ?: return@post call.respondJsonError("Invalid request")
-        val credential = body.credentialJson() ?: return@post call.respondJsonError("Invalid request")
-        when (val result = services.passkeyService.finishConfirmation(ceremonyId, credential, session.user)) {
-            is ResultOf2.Success -> call.respondJson(buildJsonObject { put("confirmation", services.confirmations.issue(session.id)) })
-            is ResultOf2.Failure -> call.respondJsonError(result.value.message)
-        }
-    }
-
     appPost(services, "/admin/apps") { form, confirmed -> AppIntent.Create(form.toAppForm(confidential = form["runs"] != "browser"), confirmed) }
     appPost(services, "/admin/apps/{id}") { form, confirmed ->
         val clientId = call.parameters["id"].orEmpty()
@@ -71,7 +52,8 @@ private fun Parameters.toAppForm(confidential: Boolean) = AppForm(
     postLogoutRedirectUris = this["postLogoutRedirectUris"].orEmpty(),
     restricted = this["access"] == "groups",
     groups = getAll("groups").orEmpty().toSet(),
-    pkce = this["pkceOptional"] != "true"
+    pkce = this["pkceOptional"] != "true",
+    alwaysPasskey = this["alwaysPasskey"] == "true"
 )
 
 /**
@@ -101,24 +83,6 @@ private fun Route.appPost(services: Services, path: String, intent: suspend Rout
             }
         }
     }
-}
-
-/** The admin behind a confirmation request (JSON). Answers with a JSON error and returns `null` otherwise. */
-private suspend fun ApplicationCall.confirmingAdmin(services: Services): ActiveSession? {
-    if (isSameOrigin(services.config.origin).not()) {
-        respondJsonError("Request rejected", HttpStatusCode.Forbidden)
-        return null
-    }
-    if (services.allow(this, "confirm").not()) {
-        respondJsonError("Too many attempts, wait a minute", HttpStatusCode.TooManyRequests)
-        return null
-    }
-    val session = services.sessionOf(this)
-    if (session == null || session.user.isAdmin.not()) {
-        respondJsonError("Only admins can do this.", HttpStatusCode.Forbidden)
-        return null
-    }
-    return session
 }
 
 private suspend fun ApplicationCall.respondAppForm(

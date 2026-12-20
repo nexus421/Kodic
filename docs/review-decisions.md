@@ -210,3 +210,13 @@ Check here before raising a point again.
   pages. (6) The pre-release filter misses SNAPSHOT, eap, dev, CR, preview and pre, the lockfile and the update
   check catch those. (7) While a rotation waits for an unreadable key file it generates and drops one RSA key per
   minute. All cosmetic or far fetched for a homelab.
+
+## 2026-12-20: Forced sign-in can be removed from the address, a session adds its own passkey
+- Source: own analysis, both reproduced with throwaway tests
+- Location: src/main/kotlin/bayern/kickner/kodic/oidc/AuthorizationService.kt (decide), src/main/kotlin/bayern/kickner/kodic/web/AccountRoutes.kt
+- Decision: implemented, replaces points (1) and (2) of "Second review of the day's commits" as far as adding passkeys goes
+- Reason: prompt=login and max_age can be removed by whoever has the session, and many apps never check auth_time. An
+  app can now be set to always ask for the passkey, which depends only on the sign-in time on the server. That alone
+  would not hold: a stolen session of a normal user could add its own passkey and sign in freshly with it. So every
+  user now confirms with an existing passkey before adding one. Still accepted: a stolen session can remove passkeys
+  except the last, and a stolen admin session can create passkey links for normal users.

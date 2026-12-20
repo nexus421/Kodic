@@ -13,6 +13,7 @@ import bayern.kickner.kodic.user.User
  * @property confidential The app has its own server and gets a secret. Fixed after creation.
  * @property restricted Only members of [groups] may sign in.
  * @property groups Chosen from the known groups.
+ * @property alwaysPasskey Every sign-in to the app asks for the passkey.
  */
 data class AppForm(
     val name: String = "",
@@ -21,7 +22,8 @@ data class AppForm(
     val postLogoutRedirectUris: String = "",
     val restricted: Boolean = false,
     val groups: Set<String> = emptySet(),
-    val pkce: Boolean = true
+    val pkce: Boolean = true,
+    val alwaysPasskey: Boolean = false
 ) {
     /** The settings for the repository. */
     fun toSettings() = ClientSettings(
@@ -29,7 +31,8 @@ data class AppForm(
         redirectUris = redirectUris.lines(),
         postLogoutRedirectUris = postLogoutRedirectUris.lines(),
         allowedGroups = if (restricted) groups else emptySet(),
-        pkce = pkce || confidential.not()
+        pkce = pkce || confidential.not(),
+        alwaysPasskey = alwaysPasskey
     )
 
     /** Constructors. */
@@ -42,7 +45,8 @@ data class AppForm(
             postLogoutRedirectUris = client.postLogoutRedirectUris.joinToString("\n"),
             restricted = client.allowedGroups.isNotEmpty(),
             groups = client.allowedGroups.toSet(),
-            pkce = client.pkce
+            pkce = client.pkce,
+            alwaysPasskey = client.alwaysPasskey
         )
     }
 }
@@ -154,10 +158,11 @@ class AppController(private val services: Services) {
         else -> null
     }
 
-    private fun settingsDetail(client: Client) = listOf(
+    private fun settingsDetail(client: Client) = listOfNotNull(
         if (client.isPublic) "public" else "confidential",
         "groups ${client.allowedGroups.joinToString(",").ifEmpty { "everyone" }}",
         "pkce ${if (client.pkce) "required" else "optional"}",
+        if (client.alwaysPasskey) "always passkey" else null,
         "redirect ${client.redirectUris.joinToString(" ")}"
     ).joinToString(", ")
 }

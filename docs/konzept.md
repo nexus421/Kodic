@@ -26,9 +26,9 @@ Pocket ID war attraktiv, weil es hübsch und einfach war. Mit v3.0 kommen MCP-Se
 | F3 | Login ausschließlich per Passkey (WebAuthn, discoverable credential, ohne Benutzernamen-Eingabe) |
 | F4 | Kein Passwort, keine Mail, kein SMTP, kein TOTP |
 | F5 | Discovery (`/.well-known/openid-configuration`), JWKS, Token, UserInfo, RP-initiated Logout |
-| F6 | Apps (Clients) werden im Admin-Bereich verwaltet: anlegen mit geführtem Formular (vier Fragen), bearbeiten, Secret erneuern, löschen. Das Secret erzeugt Kodic, zeigt es genau einmal und speichert nur den Hash. Danach alle Werte, die die App braucht, mit Kopieren-Knopf. Jede Änderung verlangt eine frische Passkey-Bestätigung (Abschnitt 11) |
+| F6 | Apps (Clients) werden im Admin-Bereich verwaltet: anlegen mit geführtem Formular (vier Fragen), bearbeiten, Secret erneuern, löschen. Das Secret erzeugt Kodic, zeigt es genau einmal und speichert nur den Hash. Danach alle Werte, die die App braucht, mit Kopieren-Knopf. Jede Änderung verlangt eine frische Passkey-Bestätigung (Abschnitt 11). Pro App einschaltbar: "Always ask for the passkey", jede Anmeldung verlangt den Passkey neu |
 | F7 | Benutzer werden per Einmal-Link eingeladen. Den Link gibt der Admin selbst weiter |
-| F8 | Ein Benutzer kann eigene Passkeys hinzufügen, umbenennen und löschen. Der letzte Passkey kann nicht gelöscht werden. Hinweis in der UI, mindestens zwei Passkeys zu hinterlegen |
+| F8 | Ein Benutzer kann eigene Passkeys hinzufügen (nach Bestätigung mit einem vorhandenen), umbenennen und löschen. Der letzte Passkey kann nicht gelöscht werden. Hinweis in der UI, mindestens zwei Passkeys zu hinterlegen |
 | F9 | Ein Admin kann Benutzer einladen, Anzeigename, Mail, Mail-Status und Gruppen ändern, Benutzer deaktivieren und löschen, einen "Passkey hinzufügen"-Link erzeugen und Benutzer zum gleichwertigen Admin machen oder die Rolle entziehen (mit Passkey-Bestätigung, nie die eigene, der letzte aktive Admin bleibt) |
 | F10 | Benachrichtigungen ausschließlich per Webhook an KNot (`POST /hook`, `X-API-Key`, JSON `{subject, body}`), mit Wiederholung |
 | F11 | Erster Start ohne Benutzer: ein Setup-Link für den ersten Admin wird ins Log geschrieben |
@@ -111,7 +111,7 @@ Pakete unter `bayern.kickner.kodic`:
 1. App leitet zu `GET /authorize?response_type=code&client_id=..&redirect_uri=..&scope=openid ..&state=..&nonce=..&code_challenge=..&code_challenge_method=S256`.
 2. Kodic prüft Client und Redirect-URI (exakter Stringvergleich). Ungültig: Fehlerseite, **nie** Redirect.
 3. Weitere Fehler (PKCE fehlt bei Pflicht, Scope ohne `openid` ...): Redirect mit `error` und `state` zur App.
-4. Gültige Session vorhanden und kein `prompt=login`: weiter mit 6.
+4. Gültige Session vorhanden, kein `prompt=login`, `max_age` nicht überschritten und, bei einer App mit `always_passkey`, letzter Passkey-Login höchstens 60 s her: weiter mit 6.
 5. Sonst: Redirect auf `/login?return=<ursprüngliche /authorize-URL>`. Passkey-Login, neue Session (eine alte wird widerrufen), danach zurück zur `return`-URL, die erneut vollständig validiert wird. `return` muss mit `/authorize?` beginnen.
 6. Hat der Client `allowedGroups` und der Benutzer ist in keiner davon: Redirect mit `access_denied`, Audit-Eintrag.
 7. Auth-Code erzeugen (32 Byte, 60 s gültig, einmalig, Hash in DB), Redirect `redirect_uri?code=..&state=..&iss=..`.
@@ -170,6 +170,7 @@ Apps stehen nicht in der Config, sondern in der Tabelle `clients` (Abschnitt Dat
 | `name` | Anzeigename, erscheint auf dem Login ("Sign in to Dirl"), höchstens 60 Zeichen |
 | `secret_hash` | SHA-256 des Secrets. Kodic erzeugt 48 Buchstaben und Ziffern (285 Bit), keine `-` oder `_`, die beim Abtippen verloren gehen. `null` heißt public (läuft nur im Browser oder auf dem Handy) |
 | `pkce` | PKCE verlangen. Abschalten nur für Apps mit Secret, unter "Advanced", für alte Apps |
+| `always_passkey` | Jede Anmeldung an dieser App verlangt den Passkey neu, auch bei laufender Session. Standard aus |
 | `allowed_groups` | Leer: alle Benutzer. Sonst nur Mitglieder mindestens einer Gruppe |
 | `redirect_uris` | Exakter Vergleich, 1 bis 10. `https`, `http` nur für localhost, sonst Custom-Scheme. Kein Fragment |
 | `post_logout_redirect_uris` | 0 bis 10, gleiche Regeln |
@@ -245,7 +246,7 @@ Wie im Prototyp: `KodicCredentialRepository`, `CeremonyStore`, `PasskeyService` 
 
 ### `web`
 
-- Routen: OIDC (`/.well-known/openid-configuration`, `/jwks`, `/authorize` GET+POST, `/token`, `/userinfo` GET+POST, `/logout` GET zeigt Bestätigung, POST meldet ab), Login (`/login`, `/login/start`, `/login/finish`), Einladung (`/invite/{token}` mit `start` und `finish`), Account (`/account`, Passkeys hinzufügen, umbenennen, löschen), Admin (`/admin`, Benutzer, `/admin/users/{id}/role`, Einladungen), Apps (`/admin/apps`, `/admin/apps/new`, `/admin/apps/{id}` mit `secret` und `delete`), Passkey-Bestätigung (`/admin/confirm/start`, `/admin/confirm/finish`). Dazu `GET /admin/activity` (Filter als Query-Parameter), `GET /healthz` (200, wenn die DB antwortet, ohne Details), Gruppen und Mail-Status im Admin-Formular, Hinweis "unterstützt PKCE" pro App.
+- Routen: OIDC (`/.well-known/openid-configuration`, `/jwks`, `/authorize` GET+POST, `/token`, `/userinfo` GET+POST, `/logout` GET zeigt Bestätigung, POST meldet ab), Login (`/login`, `/login/start`, `/login/finish`), Einladung (`/invite/{token}` mit `start` und `finish`), Account (`/account`, Passkeys hinzufügen, umbenennen, löschen), Admin (`/admin`, Benutzer, `/admin/users/{id}/role`, Einladungen), Apps (`/admin/apps`, `/admin/apps/new`, `/admin/apps/{id}` mit `secret` und `delete`), Passkey-Bestätigung (`/account/confirm/start`, `/account/confirm/finish`). Dazu `GET /admin/activity` (Filter als Query-Parameter), `GET /healthz` (200, wenn die DB antwortet, ohne Details), Gruppen und Mail-Status im Admin-Formular, Hinweis "unterstützt PKCE" pro App.
 - `Layout.kt`: `page`, `pageHeader`, `card`, `postButton`, `iconButton`, `badge`, `chip`, Formularfelder. Tabellen werden am Handy gestapelt.
 - `RateLimiter`, Body-Limit 64 KiB, `requireSameOrigin` für alle POST außer `/token` und `/userinfo`.
 - Security-Header: `Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; frame-ancestors 'none'; form-action 'self'; base-uri 'none'`, `Referrer-Policy: same-origin` (wie Dirl, `no-referrer` lässt Browser bei Formularen `Origin: null` senden), `X-Content-Type-Options: nosniff`, `Cache-Control: no-store` auf allem Dynamischen.
@@ -272,7 +273,7 @@ Bei der Umsetzung gefunden: Browser wenden `form-action` auch auf die Weiterleit
 | `sessions` | `id`, `token_hash` unique, `user_id` FK cascade, `auth_time`, `expires_at` |
 | `auth_codes` | `id`, `code_hash` unique, `client_id`, `user_id` FK cascade, `redirect_uri`, `scopes`, `nonce`, `code_challenge` (nullable), `auth_time`, `expires_at`, `used_at` |
 | `access_tokens` | `id`, `token_hash` unique, `client_id`, `user_id` FK cascade, `scopes`, `code_id`, `expires_at`, `revoked` |
-| `clients` | `id` PK, `name`, `secret_hash` (nullable), `pkce`, `allowed_groups` (Text, durch Leerzeichen getrennt), `redirect_uris` und `post_logout_redirect_uris` (eine pro Zeile), `created_at`, `last_sign_in_at` |
+| `clients` | `id` PK, `name`, `secret_hash` (nullable), `pkce`, `always_passkey` (Default false), `allowed_groups` (Text, durch Leerzeichen getrennt), `redirect_uris` und `post_logout_redirect_uris` (eine pro Zeile), `created_at`, `last_sign_in_at` |
 | `client_hints` | `client_id` PK, `sent_pkce_at` (für den Hinweis "unterstützt PKCE") |
 
 Alle Tokens nur als SHA-256-Hash. Zeitpunkte als Unix-Millisekunden. Vor 1.0 sind brechende Änderungen am Schema erlaubt, ohne Migrationscode, aber immer angekündigt.
@@ -324,6 +325,8 @@ Referenz: Design-Canvas in Claude (privat), Boards "H · Finaler Kandidat", "Ico
 - PKCE `S256`, für public Clients Pflicht, Codes 60 s und einmalig, Redirect-URIs exakt.
 - Client-Secrets erzeugt Kodic, zeigt sie einmal und speichert nur den SHA-256-Hash. Vergleich in konstanter Zeit.
 - Step-up für Apps: Jede App-Änderung (anlegen, speichern, neues Secret, löschen) verlangt direkt davor den Passkey des Admins (`userVerification: required`, nur seine eigenen Passkeys). Die Bestätigung ist ein Einmal-Nachweis, an die Session gebunden, 2 Minuten gültig, im Speicher. Grund: Ohne Consent-Seite würde eine geklaute Admin-Session mit einer fremden Redirect-URI still Logins abgreifen. Jede Änderung landet im Audit und per Webhook mit den Redirect-URIs. Dasselbe gilt für Rollenwechsel (`/admin/users/{id}/role`): Admin machen oder Rolle entziehen nur mit Passkey, nie die eigene Rolle, der letzte aktive Admin bleibt. Der Rest der Benutzerverwaltung hat bewusst kein Step-up.
+- Step-up für neue Passkeys: Jeder Benutzer bestätigt mit einem vorhandenen Passkey, bevor er einen neuen hinzufügt. Sonst könnte eine geklaute Session einen eigenen Passkey anlegen und sich damit jederzeit frisch anmelden. Folge: Wer nur noch eine offene Session und keinen Passkey mehr hat, braucht einen Link vom Admin.
+- Empfindliche Apps (`always_passkey`): `prompt=login` und `max_age` stehen nur in der Browser-URL und lassen sich löschen. Mit dem Schalter entscheidet Kodic selbst: Code nur, wenn der letzte Passkey-Login höchstens 60 s her ist (`auth_time` der Session, fester Wert). Kein Einmal-Nachweis pro App, weil jeder Login die alte Session ersetzt und so zwei Tabs und Neuladen funktionieren. Bewusst akzeptiert: In den 60 s zählt auch der Login für eine andere App, und die eigene Session der App kann Kodic nicht beenden.
 - Cookies: `__Host-` Präfix, `Secure`, `HttpOnly`, `SameSite=Lax`, `Path=/`. Ausnahme ohne `HttpOnly`: `__Host-kodic_tz`, das Skript setzt darin die Zeitzone des Browsers, nur für die Anzeige von Zeiten.
 - CSRF: Origin-Prüfung bei allen Formular-POSTs. Clickjacking: `frame-ancestors 'none'`.
 - Rate-Limit pro IP, `iss` im Authorization-Response (RFC 9207), keine personenbezogenen Daten im User-Handle.
@@ -346,6 +349,8 @@ Referenz: Design-Canvas in Claude (privat), Boards "H · Finaler Kandidat", "Ico
 | `prompt=login` | Neuer Passkey-Login, auch bei vorhandener Session |
 | `prompt=consent` / `select_account` | Ignoriert (kein Consent, ein Konto pro Session) **[Annahme]** |
 | `max_age` | Wird beachtet: ist `auth_time` älter, neuer Login |
+| App mit `always_passkey`, letzter Login älter als 60 s | Neuer Passkey-Login, auch ohne `prompt` und `max_age` |
+| App mit `always_passkey` und `prompt=none` | Immer Redirect mit `login_required` |
 | Code zweimal eingelöst | `invalid_grant`, alle Tokens aus dem Code widerrufen |
 | Code abgelaufen (> 60 s) | `invalid_grant` |
 | `code_verifier` falsch | `invalid_grant` |
@@ -426,6 +431,7 @@ Referenz: Design-Canvas in Claude (privat), Boards "H · Finaler Kandidat", "Ico
 | `BootstrapTest.onlyOneSetupInvite` | Zwei "Starts" ohne User | Nur der zweite Link gültig |
 | `ClientRepositoryTest` | public App mit PKCE aus, schlechte Redirect-URIs, ungültige Gruppe, ID-Kollision | Fehler mit Meldung, `dirl-2`, Secret nur als Hash |
 | `AppManagementTest` | App-Änderung ohne, mit fremder, abgelaufener oder doppelt benutzter Bestätigung | Abgelehnt, nichts gespeichert |
+| `AlwaysPasskeyTest` | App mit `always_passkey`: Parameter gelöscht, Return-URL direkt geöffnet, 60 s und 61 s, zwei Tabs, `prompt=none`, kopierte Session mit eigenem Passkey, App ohne Schalter | Ohne frischen Login kein Code, danach ohne Schleife, App ohne Schalter unverändert |
 | `AdminRoleTest` | Rollenwechsel ohne Bestätigung, eigene Rolle, Nicht-Admin, neuer Admin entzieht dem ersten die Rolle | Nur mit Bestätigung, eigene Rolle abgelehnt, Rolle sofort weg |
 | `ConfigLoaderTest.sessionLifetimeTooLong` | 25 h | Fehler |
 | `AuthorizationServiceTest.pkceOptionalForConfidential` | `pkce: false`, keine Challenge | `Valid` |

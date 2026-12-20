@@ -3,9 +3,17 @@ package bayern.kickner.kodic.oidc
 import bayern.kickner.kodic.session.ActiveSession
 import bayern.kickner.kodic.user.User
 import java.net.URLEncoder
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 /** Scopes Kodic knows. Others are dropped silently, as OIDC Core 3.1.2.1 allows. */
 val SUPPORTED_SCOPES = setOf("openid", "profile", "email", "groups")
+
+/**
+ * How long a passkey sign-in counts for an app with [Client.alwaysPasskey]. Only the way from the login page back to
+ * `/authorize` has to fit in, the passkey dialog itself comes before.
+ */
+val FRESH_SIGN_IN: Duration = 60.seconds
 
 /** A PKCE `S256` challenge: Base64url of 32 bytes, always 43 characters. */
 private val s256ChallengePattern = "[A-Za-z0-9_-]{43}".toRegex()
@@ -125,16 +133,16 @@ class AuthorizationService(
     }
 
     /**
-     * Decides what to do with a valid [request] and the browser's [session]. A session counts only when no
-     * re-authentication is asked for (`prompt=login`, an exceeded `max_age`).
+     * Decides what to do with a valid [request] and the browser's [session]. A session counts only when nobody asks
+     * for a new sign-in: neither the app (`prompt=login`, an exceeded `max_age`) nor its settings here
+     * ([Client.alwaysPasskey]).
      */
     fun decide(request: AuthorizeRequest, session: ActiveSession?): AuthorizeDecision {
-        val tooOld = request.maxAgeSeconds?.let { maxAge -> session != null && clock() - session.authTime > maxAge * 1000 } ?: false
-        val usableSession = session?.takeIf { "login" !in request.prompt && tooOld.not() }
+        val usableSession = session?.takeIf { needsNewSignIn(request, it).not() }
 
         if (usableSession == null) {
             val silent = "none" in request.prompt
-            return if (silent) AuthorizeDecision.Redirect(errorLocation(request.redirectUri, OAuthError.loginRequired("No active session"), request.state))
+            return if (silent) AuthorizeDecision.Redirect(errorLocation(request.redirectUri, OAuthError.loginRequired("A sign-in with a passkey is needed"), request.state))
             else AuthorizeDecision.Login
         }
         if (request.client.admits(usableSession.user.groups).not()) {
@@ -154,6 +162,18 @@ class AuthorizationService(
         clients.recordSignIn(request.client.id)
         val parameters = listOf("code" to code, "state" to request.state, "iss" to issuer)
         return AuthorizeDecision.Issued(appendQuery(request.redirectUri, parameters), usableSession.user)
+    }
+
+    /**
+     * `prompt` and `max_age` travel in the browser's address, where whoever has the session can remove them. The
+     * check for [Client.alwaysPasskey] therefore uses only what the server knows. `prompt=none` asks for a silent
+     * sign-in, which such an app never gets.
+     */
+    private fun needsNewSignIn(request: AuthorizeRequest, session: ActiveSession): Boolean {
+        val age = clock() - session.authTime
+        val tooOldForRequest = request.maxAgeSeconds?.let { age > it * 1000 } ?: false
+        val tooOldForClient = request.client.alwaysPasskey && ("none" in request.prompt || age > FRESH_SIGN_IN.inWholeMilliseconds)
+        return "login" in request.prompt || tooOldForRequest || tooOldForClient
     }
 
     private fun errorLocation(redirectUri: String, error: OAuthError, state: String?) = appendQuery(

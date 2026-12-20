@@ -49,9 +49,15 @@ Kodic decides who may enter every app behind it. This page says what it protects
 - **Role changes need a fresh passkey too.** Making a user an admin or taking the role away works the same way. An
   admin cannot change his own role, the last active admin keeps it, and a removed role is gone at once, also for open
   sessions. Each change is audited and sent by webhook.
-- **New admin passkeys need a fresh passkey as well.** An admin adding a passkey on the account page, a passkey link
-  for an admin account and an invite with the admin role all ask for an existing passkey first. Otherwise a stolen
-  session could add its own passkey and pass every later confirmation with it.
+- **New passkeys need a fresh passkey as well.** Everyone who adds a passkey on the account page confirms with an
+  existing one first, the same goes for a passkey link for an admin account and an invite with the admin role.
+  Otherwise a stolen session could add its own passkey, sign in with it whenever it likes and pass every later
+  confirmation.
+- **Sensitive apps can always ask for the passkey.** `prompt=login` and `max_age` are only wishes of the app in the
+  browser's address, whoever has the session can remove them. With "Always ask for the passkey" on the page of an app
+  Kodic decides itself: no code unless the last passkey sign-in is at most 60 seconds old. A stolen session or an
+  unlocked computer alone no longer opens such an app. Two limits: within the 60 seconds a sign-in for any app counts,
+  and the app keeps its own session as long as it likes, set that short in the app.
 - The WebAuthn user handle is a random UUID, no personal data on the authenticators.
 
 ## What Kodic does not do
@@ -63,7 +69,7 @@ Kodic decides who may enter every app behind it. This page says what it protects
   mail trust it, only tick it for addresses you know.
 - **No refresh tokens and no back-channel logout.** Signing out at Kodic ends the Kodic session, not the sessions
   apps keep themselves.
-- **Step-up only for apps, roles and new admin passkeys.** The rest of user administration has no extra passkey
+- **Step-up only for apps, roles and new passkeys.** The rest of user administration has no extra passkey
   confirmation. Until it ends (12 hours by default), a stolen admin session can invite normal users, change profiles,
   groups and email addresses, disable and delete users, and create passkey links for normal users. Through groups or
   such a link it can also get into the apps, but it cannot create a new admin or an admin passkey.
@@ -73,6 +79,7 @@ Kodic decides who may enter every app behind it. This page says what it protects
 - Run Kodic behind a TLS reverse proxy and bind it to loopback (the default).
 - Keep `config.json` readable for root only (the systemd unit opens it as root and hands it to Kodic on standard input).
 - Give every user at least two passkeys on different devices.
+- Tick "Always ask for the passkey" for sensitive apps, and keep the session short that such an app holds itself.
 - Store a client secret only in the app and a password manager. If it leaks, create a new one on the page of the app.
 - Back up `dataDir` and treat the backup like the original, see [Deployment](deployment.md#backups).
 - Watch the activity page and the webhook for failed sign-ins, denied access and replayed codes.

@@ -87,6 +87,10 @@ class EndToEndTest {
     private val shots: Path = Path.of("build/e2e").also { Files.createDirectories(it) }
     private val http = HttpClient.newHttpClient()
 
+    /** How far Kodic's clock is ahead, so a test can let a sign-in grow old without waiting. */
+    @Volatile
+    private var clockAheadMillis = 0L
+
     private lateinit var services: Services
     private lateinit var server: EmbeddedServer<*, *>
     private lateinit var playwright: Playwright
@@ -106,7 +110,7 @@ class EndToEndTest {
             dataDir = data.toString()
         )
         val keys = (SigningKeys.open(data.resolve("signing-keys.json")) as ResultOf2.Success).value
-        services = createServices(config, openDatabase(data.resolve("kodic.db")), keys, AuditLog(data.resolve("audit")))
+        services = createServices(config, openDatabase(data.resolve("kodic.db")), keys, AuditLog(data.resolve("audit")), clock = { System.currentTimeMillis() + clockAheadMillis })
         server = embeddedServer(CIO, host = "127.0.0.1", port = port) { kodic(services) }.start(wait = false)
 
         playwright = Playwright.create()
@@ -124,8 +128,8 @@ class EndToEndTest {
         app.stop(0)
     }
 
-    /** Chromium's software authenticator: resident keys, user verification always succeeds. */
-    private fun virtualAuthenticator(target: Page) {
+    /** Chromium's software authenticator: resident keys, user verification always succeeds. Returns what removes it. */
+    private fun virtualAuthenticator(target: Page): () -> Unit {
         val cdp = target.context().newCDPSession(target)
         cdp.send("WebAuthn.enable")
         val options = JsonObject().apply {
@@ -136,7 +140,8 @@ class EndToEndTest {
             addProperty("isUserVerified", true)
             addProperty("automaticPresenceSimulation", true)
         }
-        cdp.send("WebAuthn.addVirtualAuthenticator", JsonObject().apply { add("options", options) })
+        val id = cdp.send("WebAuthn.addVirtualAuthenticator", JsonObject().apply { add("options", options) })["authenticatorId"]
+        return { cdp.send("WebAuthn.removeVirtualAuthenticator", JsonObject().apply { add("authenticatorId", id) }) }
     }
 
     private fun authorizeUrl(clientId: String = "dirl", state: String = "st") =
@@ -283,7 +288,7 @@ class EndToEndTest {
 
         val mia = browser.newContext(Browser.NewContextOptions().setViewportSize(390, 844).setReducedMotion(com.microsoft.playwright.options.ReducedMotion.REDUCE))
         val phone = mia.newPage()
-        virtualAuthenticator(phone)
+        val removePhone = virtualAuthenticator(phone)
         phone.navigate(link)
         phone.waitForTimeout(400.0)
         shot(phone, "invite-phone")
@@ -292,6 +297,19 @@ class EndToEndTest {
         waitForPath(phone, "/account")
         assertContains(phone.textContent("main").orEmpty(), "homelab")
         shot(phone, "account-phone")
+
+        // A normal user confirms with the phone, then the new passkey is created on a second device
+        phone.route("**/account/passkeys/start") { route ->
+            removePhone()
+            virtualAuthenticator(phone)
+            route.resume()
+        }
+        phone.fill("#label", "Tablet")
+        phone.locator("button[data-webauthn=register]").scrollIntoViewIfNeeded()
+        shot(phone, "account-add-passkey-phone")
+        phone.click("button[data-webauthn=register]")
+        phone.waitForSelector("text=Tablet", Page.WaitForSelectorOptions().setTimeout(15_000.0))
+        assertEquals(setOf("Phone", "Tablet"), services.passkeys.listForUser(services.users.findByUsername("mia")!!.id).map { it.label }.toSet())
 
         phone.navigate(authorizeUrl("kovexy", "p1"))
         waitForCallback(phone)
@@ -374,5 +392,34 @@ class EndToEndTest {
         assertEquals("68px", page.evalOnSelector(".profile .avatar", "e => getComputedStyle(e).width"))
         assertEquals("34px", page.evalOnSelector(".who .avatar", "e => getComputedStyle(e).width"))
         assertTrue(violations.isEmpty(), violations.joinToString())
+    }
+
+    @Test
+    @Order(9)
+    fun `an app that always asks for the passkey wants it again, other apps do not`() {
+        page.navigate("$issuer/admin/apps/dirl")
+        page.check("input[name=alwaysPasskey]")
+        shot(page, "app-always-passkey")
+        page.setViewportSize(390, 844)
+        page.locator("input[name=alwaysPasskey]").scrollIntoViewIfNeeded()
+        shot(page, "app-always-passkey-phone")
+        page.setViewportSize(1440, 900)
+        page.click("button:has-text('Save changes')")
+        page.waitForURL({ it: String -> it.endsWith("notice=app-updated") }, Page.WaitForURLOptions().setTimeout(15_000.0))
+        assertTrue(page.isChecked("input[name=alwaysPasskey]"))
+
+        clockAheadMillis += 61_000
+        page.navigate(authorizeUrl("kovexy", "other"))
+        waitForCallback(page)
+        page.navigate(authorizeUrl(state = "strict"))
+        waitForPath(page, "/login")
+        page.click(".orb")
+        waitForCallback(page)
+        assertEquals("strict", queryOf(page.url())["state"])
+        assertTrue(queryOf(page.url()).containsKey("code"))
+
+        clockAheadMillis += 61_000
+        page.navigate(authorizeUrl(state = "later"))
+        waitForPath(page, "/login")
     }
 }

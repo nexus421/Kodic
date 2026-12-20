@@ -99,14 +99,15 @@ fun FlowContent.accountView(state: AccountState) {
                     field("label", "Name of the new passkey", maxLength = MAX_LABEL_LENGTH, placeholder = "e.g. Laptop")
                     button(type = ButtonType.button, classes = "button primary") {
                         attributes["data-webauthn"] = "register"
-                        // Admins confirm with an existing passkey first, see AccountRoutes
-                        if (user.isAdmin) attributes["data-confirm"] = "passkey"
+                        // An existing passkey comes first, see AccountRoutes
+                        attributes["data-confirm"] = "passkey"
                         attributes["data-start"] = "/account/passkeys/start"
                         attributes["data-finish"] = "/account/passkeys/finish"
                         icon(Icon.ADD)
                         +"Add passkey"
                     }
                 }
+                p("muted small") { +"Kodic first asks for a passkey you already have, then creates the new one." }
                 p("message") { id = "message"; attributes["role"] = "status"; attributes["aria-live"] = "polite" }
             }
         }

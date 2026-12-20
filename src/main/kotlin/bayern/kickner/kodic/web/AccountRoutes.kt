@@ -20,7 +20,7 @@ import java.util.UUID
 /** Recent events on the account page. */
 private const val ACCOUNT_ACTIVITY = 6
 
-/** The signed-in user's own page: passkeys add, rename, remove. */
+/** The signed-in user's own page: passkeys add, rename, remove. Also the passkey confirmation every step-up uses. */
 fun Route.accountRoutes(services: Services) {
     get("/account") {
         val session = services.sessionOf(call) ?: return@get call.respondRedirect("/login")
@@ -36,11 +36,29 @@ fun Route.accountRoutes(services: Services) {
         call.respondAppPage("Account", user, Section.ACCOUNT, notice = noticeText(call.request.queryParameters["notice"])) { accountView(state) }
     }
 
+    // The passkey confirmation (step-up) before a new passkey, an app change or a role change. It only proves who sits
+    // there, what it is good for is decided by the route that redeems it
+    post("/account/confirm/start") {
+        val session = call.confirmingSession(services) ?: return@post
+        call.respondCeremony(services.passkeyService.startConfirmation(session.user))
+    }
+
+    post("/account/confirm/finish") {
+        val session = call.confirmingSession(services) ?: return@post
+        val body = call.receiveJsonObject() ?: return@post call.respondJsonError("Invalid request")
+        val ceremonyId = body.string("ceremonyId") ?: return@post call.respondJsonError("Invalid request")
+        val credential = body.credentialJson() ?: return@post call.respondJsonError("Invalid request")
+        when (val result = services.passkeyService.finishConfirmation(ceremonyId, credential, session.user)) {
+            is ResultOf2.Success -> call.respondJson(buildJsonObject { put("confirmation", services.confirmations.issue(session.id)) })
+            is ResultOf2.Failure -> call.respondJsonError(result.value.message)
+        }
+    }
+
     post("/account/passkeys/start") {
         val session = call.scriptSession(services) ?: return@post
         val user = session.user
-        // A new passkey of an admin passes every later step-up, so a session alone must not be enough to add one
-        if (user.isAdmin && services.confirmations.redeem(call.receiveJsonObject()?.string("confirmation"), session.id).not()) {
+        // A new passkey signs in as this user and passes every later step-up, a session alone must not be enough
+        if (services.confirmations.redeem(call.receiveJsonObject()?.string("confirmation"), session.id).not()) {
             return@post call.respondJsonError("Confirm with one of your passkeys first.", HttpStatusCode.Forbidden)
         }
         val identity = PendingIdentity(UUID.fromString(user.id), user.username, user.displayName, user.email)
@@ -93,6 +111,14 @@ private suspend fun ApplicationCall.scriptSession(services: Services): ActiveSes
     val session = services.sessionOf(this)
     if (session == null) respondJsonError("Please sign in again", HttpStatusCode.Unauthorized)
     return session
+}
+
+/** Like [scriptSession], with the rate limit of passkey confirmations. */
+private suspend fun ApplicationCall.confirmingSession(services: Services): ActiveSession? {
+    val session = scriptSession(services) ?: return null
+    if (services.allow(this, "confirm")) return session
+    respondJsonError("Too many attempts, wait a minute", HttpStatusCode.TooManyRequests)
+    return null
 }
 
 /** The session for a form post. Answers with an error page or a redirect to the login and returns `null` otherwise. */

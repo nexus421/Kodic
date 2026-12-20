@@ -243,11 +243,22 @@ class AppRoutesTest {
 
         assertEquals(HttpStatusCode.Forbidden, startPasskey("{}").status)
         assertEquals(HttpStatusCode.OK, startPasskey("""{"confirmation":"${services.confirmations.issue(sessionId)}"}""").status)
-        val user = client.post("/account/passkeys/start") {
-            header(HttpHeaders.Cookie, cookie(alice))
-            header(HttpHeaders.Origin, origin)
-        }
-        assertEquals(HttpStatusCode.OK, user.status, "users add passkeys without a confirmation")
+    }
+
+    @Test
+    fun `every user confirms with a passkey before adding one, each confirmation works once and in its own session`(): Unit = testApplication {
+        val client = http()
+        val session = services.sessions.create(alice.id)
+        val proof = services.confirmations.issue(services.sessions.resolve(session)!!.id)
+        val foreign = services.confirmations.issue(services.sessions.resolve(services.sessions.create(alice.id))!!.id)
+        suspend fun start(body: String) = client.postJson(services, "/account/passkeys/start", session, body).status
+
+        assertEquals(HttpStatusCode.Forbidden, start("{}"))
+        assertEquals(HttpStatusCode.Forbidden, start(""))
+        assertEquals(HttpStatusCode.Forbidden, start("""{"confirmation":"$foreign"}"""), "another session of the same user")
+        assertEquals(HttpStatusCode.OK, start("""{"confirmation":"$proof"}"""))
+        assertEquals(HttpStatusCode.Forbidden, start("""{"confirmation":"$proof"}"""), "used twice")
+        assertContains(client.page("/account", alice).bodyAsText(), "data-confirm=\"passkey\"")
     }
 
     @Test

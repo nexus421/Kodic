@@ -1,7 +1,10 @@
 package bayern.kickner.kodic.passkey
 
+import bayern.kickner.kodic.ResultOf2
 import bayern.kickner.kodic.security.fromBase64Url
 import bayern.kickner.kodic.security.toBase64Url
+import bayern.kickner.kodic.user.User
+import bayern.kickner.kodic.web.Services
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -19,6 +22,15 @@ import java.security.SecureRandom
 import java.security.Signature
 import java.security.interfaces.ECPublicKey
 import java.security.spec.ECGenParameterSpec
+import java.util.UUID
+
+/** A [SoftPasskey] registered for [user] through the real ceremony. */
+internal fun Services.passkeyOf(user: User): SoftPasskey = SoftPasskey().also { passkey ->
+    val binding = "user:${user.id}"
+    val start = passkeyService.startRegistration(PendingIdentity(UUID.fromString(user.id), user.username, user.displayName), binding)
+    val (_, registration) = (passkeyService.finishRegistration(start.ceremonyId, binding, passkey.register(start)) as ResultOf2.Success).value
+    passkeys.add(user.id, registration, "Test")
+}
 
 private const val FLAG_USER_PRESENT = 0x01
 private const val FLAG_USER_VERIFIED = 0x04

@@ -146,18 +146,39 @@ class AppManagementTest {
     }
 
     @Test
-    fun `only admins manage apps and ask for confirmations`(): Unit = testApplication {
+    fun `an app that always asks for the passkey is saved, shown and audited`(): Unit = testApplication {
         val client = http()
-        assertEquals(HttpStatusCode.Forbidden, client.post("/admin/apps", alice, *dirl).status)
+        suspend fun form() = client.get("/admin/apps/dirl") { header(HttpHeaders.Cookie, "$SESSION_COOKIE=${services.sessions.create(admin.id)}") }.bodyAsText()
+        val switch = "<input type=\"checkbox\" name=\"alwaysPasskey\" value=\"true\""
+
+        client.post("/admin/apps", admin, *dirl)
+        assertFalse(services.clients.find("dirl")!!.alwaysPasskey)
+        assertContains(form(), "$switch>")
+        assertFalse(services.audit.query().entries.first().detail!!.contains("always passkey"))
+
+        client.post("/admin/apps/dirl", admin, *dirl, "alwaysPasskey" to "true")
+        assertTrue(services.clients.find("dirl")!!.alwaysPasskey)
+        assertContains(form(), "$switch checked=\"checked\">")
+        assertContains(services.audit.query().entries.first().detail!!, "always passkey")
+
+        client.post("/admin/apps", admin, "name" to "Vault", "runs" to "browser", "redirectUris" to "https://vault.example.com/cb", "access" to "everyone", "alwaysPasskey" to "true")
+        assertTrue(services.clients.find("vault")!!.alwaysPasskey)
+    }
+
+    @Test
+    fun `only admins manage apps, every user can confirm`(): Unit = testApplication {
+        val client = http()
+        assertEquals(HttpStatusCode.Forbidden, client.post("/admin/apps", alice, *dirl).status, "a confirmation gives no admin rights")
         assertTrue(services.clients.all().isEmpty())
 
-        suspend fun start(user: User, from: String) = client.post("/admin/confirm/start") {
-            header(HttpHeaders.Cookie, "$SESSION_COOKIE=${services.sessions.create(user.id)}")
+        suspend fun start(user: User?, from: String) = client.post("/account/confirm/start") {
+            if (user != null) header(HttpHeaders.Cookie, "$SESSION_COOKIE=${services.sessions.create(user.id)}")
             header(HttpHeaders.Origin, from)
             contentType(ContentType.Application.Json)
             setBody("{}")
         }
-        assertEquals(HttpStatusCode.Forbidden, start(alice, origin).status)
+        assertEquals(HttpStatusCode.OK, start(alice, origin).status)
+        assertEquals(HttpStatusCode.Unauthorized, start(null, origin).status)
         assertEquals(HttpStatusCode.Forbidden, start(admin, "https://evil.example").status)
         val ok = start(admin, origin)
         assertEquals(HttpStatusCode.OK, ok.status)
