@@ -126,10 +126,10 @@ Versionen gegen Maven Central geprüft am 11.12.2026. Regel: immer die neueste n
 |---|---|---|---|
 | Sprache/Laufzeit | - | Kotlin 2.5.0, Amazon Corretto 25, Bytecode 25 | Marvins Standard. Kein Java-21-Ziel wie bei Dirl |
 | Build | Ktor-Plugin, Shadow | Gradle 9.9.3, Shadow, `gradle.lockfile` | Wie Dirl |
-| HTTP-Server | Netty, Jetty, CIO | Ktor 3.6.2, CIO | Wie KNot und Dirl |
+| HTTP-Server | Netty, Jetty, CIO | Ktor 3.6.3, CIO | Wie KNot und Dirl |
 | HTTP-Client | JDK HttpClient, Ktor Client | Ktor Client CIO mit `HttpRequestRetry` | Wiederholung für Webhooks in drei Zeilen |
 | Datenbank | SQLite, H2 | SQLite (`sqlite-jdbc` 3.55.0.0) | Von außen lesbar, eine Datei |
-| ORM | Exposed DSL, DAO | Exposed 1.6.1 DSL | Kein Entity-Caching, weniger Magie |
+| ORM | Exposed DSL, DAO | Exposed 1.6.2 DSL | Kein Entity-Caching, weniger Magie |
 | WebAuthn | Yubico, webauthn4j | Yubico `webauthn-server-core` 2.10.1 | Höhere API (start/finish, JSON), ausgereift. webauthn4j glänzt bei Attestation, die wir mit `attestation=none` nicht nutzen |
 | JOSE | Nimbus, jose4j, jjwt | `nimbus-jose-jwt` 10.11.1 (Connect2id) | Standard auf der JVM, Basis von Spring Security. Code liegt auf Bitbucket |
 | OIDC-Endpunkte | Nimbus SDK, Spring AS, selbst | Selbst | Fünf Endpunkte, gezielt testbar. Absicherung durch die OpenID Conformance Suite |
@@ -144,7 +144,7 @@ Versionen gegen Maven Central geprüft am 11.12.2026. Regel: immer die neueste n
 | Logging | - | Klogger mit SLF4J-Provider | Wie Dirl |
 | Versionsanzeige | Manifest, generiert | `BuildConfig` (Version und Build-Zeit), bei jedem Build in `build/` erzeugt | Wie Dirl, im Startlog sichtbar |
 | Config | - | JSON, kotlinx.serialization 1.13.0, `ignoreUnknownKeys = false` | Konvention |
-| Tests | - | kotlin-test, Ktor test-host, Playwright 1.65.2 (Java) | Ende-zu-Ende mit virtuellem Authenticator |
+| Tests | - | kotlin-test, Ktor test-host, Playwright 1.66.1 (Java) | Ende-zu-Ende mit virtuellem Authenticator |
 
 KotNexLib entfällt. `ResultOf2` wird als eigene kleine Datei übernommen (wie in Dirl), Argumente werden ohne `ArgsInterpreter` gelesen.
 

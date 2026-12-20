@@ -16,8 +16,8 @@ repositories {
     }
 }
 
-val ktorVersion = "3.6.2"
-val exposedVersion = "1.6.1"
+val ktorVersion = "3.6.3"
+val exposedVersion = "1.6.2"
 
 // Exact versions of every dependency, transitive ones included, are pinned in gradle.lockfile.
 // After a version change run `./gradlew dependencies --write-locks`.
@@ -57,7 +57,7 @@ dependencies {
     testImplementation("io.ktor:ktor-server-test-host:$ktorVersion")
     testImplementation("io.ktor:ktor-client-mock:$ktorVersion")
     // End-to-end tests in a real Chromium with a virtual passkey authenticator, see e2eTest
-    testImplementation("com.microsoft.playwright:playwright:1.65.2")
+    testImplementation("com.microsoft.playwright:playwright:1.66.1")
 }
 
 kotlin {

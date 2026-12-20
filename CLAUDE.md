@@ -52,7 +52,7 @@ The fat JAR is `build/libs/kodic.jar`. After changing dependencies or the Shadow
 
 ## Toolchain
 
-- Kotlin 2.5.0, Gradle 9.9.4, Shadow 9.6.1, Ktor 3.6.2, Exposed 1.6.1, Yubico 2.10.1, Nimbus 10.11.1. Toolchain and
+- Kotlin 2.5.0, Gradle 9.9.4, Shadow 9.6.1, Ktor 3.6.3, Exposed 1.6.2, Yubico 2.10.1, Nimbus 10.11.1. Toolchain and
   target Amazon Corretto 25, no older Java target.
 - Klogger 0.5.0 (with SLF4J provider) from `https://maven.kickner.bayern/releases`. KotNexLib is not used,
   `ResultOf2` is an own copy.
