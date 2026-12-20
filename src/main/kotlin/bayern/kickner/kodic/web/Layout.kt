@@ -1,6 +1,7 @@
 package bayern.kickner.kodic.web
 
 import bayern.kickner.kodic.BuildConfig
+import bayern.kickner.kodic.appVersion
 import bayern.kickner.kodic.user.User
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
@@ -142,7 +143,8 @@ suspend fun ApplicationCall.respondMessage(title: String, message: String, statu
 
 /**
  * A page of the signed-in area: top bar with wordmark, navigation and account, static horizon in the background.
- * On phones the navigation moves to a tab bar at the bottom.
+ * On phones the navigation moves to a tab bar at the bottom. Only these pages name the version, in the footer: it is
+ * nobody's business before the sign-in.
  */
 suspend fun ApplicationCall.respondAppPage(
     title: String,
@@ -181,6 +183,7 @@ suspend fun ApplicationCall.respondAppPage(
             if (error != null) banner(error, BadgeKind.BAD)
             content()
         }
+        footer("version") { +"Kodic ${appVersion(browserZone())}" }
     }
 }
 

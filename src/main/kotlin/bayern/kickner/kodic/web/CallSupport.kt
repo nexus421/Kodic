@@ -51,9 +51,11 @@ const val TIME_ZONE_COOKIE = "__Host-kodic_tz"
 /** The zone called [name], the server's own zone when the name is missing or unknown. */
 internal fun browserZone(name: String?): ZoneId = runCatching { ZoneId.of(name.orEmpty()) }.getOrElse { ZoneId.systemDefault() }
 
+/** The zone of the browser that sent this call, see [TIME_ZONE_COOKIE]. */
+internal fun ApplicationCall.browserZone(): ZoneId = browserZone(request.cookies.rawCookies[TIME_ZONE_COOKIE])
+
 /** The current time in the browser's zone. Views show every time in the zone of this value. */
-internal fun ApplicationCall.localNow(services: Services): ZonedDateTime =
-    Instant.ofEpochMilli(services.clock()).atZone(browserZone(request.cookies.rawCookies[TIME_ZONE_COOKIE]))
+internal fun ApplicationCall.localNow(services: Services): ZonedDateTime = Instant.ofEpochMilli(services.clock()).atZone(browserZone())
 
 /**
  * The client's address. Behind the reverse proxy the connection peer is always the proxy, so the last

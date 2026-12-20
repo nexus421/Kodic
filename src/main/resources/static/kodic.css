@@ -226,7 +226,7 @@ input:focus, select:focus { border-color: #5B6BEB; outline: none; box-shadow: 0 
 .inline { display: inline; margin: 0; }
 
 /* ---------------------------------------------------------------- signed-in pages */
-.app { position: relative; }
+.app { position: relative; display: flex; flex-direction: column; }
 .backdrop { position: fixed; inset: 0; z-index: -1; overflow: hidden; background-color: var(--bg); background-image: radial-gradient(rgba(180, 195, 255, .06) 1px, transparent 1px), radial-gradient(circle at 0% 0%, rgba(47, 107, 255, .14), transparent 45%); background-size: 22px 22px, 100% 100%; }
 .backdrop .planet { top: calc(100% - 110px); width: max(5400px, 400vw); box-shadow: 0 -12px 80px rgba(47, 107, 255, .2), 0 -2px 16px rgba(139, 92, 246, .22); border-top: 1px solid rgba(139, 155, 255, .3);
     background: radial-gradient(circle at 50% 0, #0D1640 0, #070C22 180px, #04060F 420px); }
@@ -239,7 +239,9 @@ input:focus, select:focus { border-color: #5B6BEB; outline: none; box-shadow: 0 
 .nav-item[aria-current=page] { background: rgba(139, 92, 246, .16); color: #EDE9FE; }
 .who { display: flex; align-items: center; gap: 10px; }
 .who-name { font-size: 14px; color: #C9D2E8; }
-.page { max-width: 1280px; margin: 0 auto; padding: 28px 32px 120px; display: flex; flex-direction: column; gap: 20px; }
+/* The page takes the free height, so the version stays at the bottom of short pages too */
+.version { margin: 0 16px 24px; text-align: center; font-size: 12px; color: var(--muted); }
+.page { flex: 1 0 auto; width: 100%; max-width: 1280px; margin: 0 auto; padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 20px; }
 .page-title { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
 .page-title .title { font-size: 26px; margin: 0; }
 .page-title .muted { margin-top: 4px; }
@@ -385,7 +387,9 @@ a.plain { color: inherit; text-decoration: none; }
     .who-name { display: none; }
     .nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; justify-content: space-around; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); background: rgba(4, 6, 15, .92); border-top: 1px solid var(--line); backdrop-filter: blur(12px); }
     .nav-item { flex-direction: column; gap: 2px; font-size: 11px; padding: 6px 10px; }
-    .page { padding: 18px 14px 110px; }
+    .page { padding: 18px 14px 32px; }
+    /* Above the fixed tab bar */
+    .version { margin-bottom: calc(88px + env(safe-area-inset-bottom)); }
     /* Scrolled into view it stops above the fixed tab bar */
     .message { scroll-margin-bottom: calc(84px + env(safe-area-inset-bottom)); }
     .grid.split, .grid.side { grid-template-columns: 1fr; }

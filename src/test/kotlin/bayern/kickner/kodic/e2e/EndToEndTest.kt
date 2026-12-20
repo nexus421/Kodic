@@ -156,9 +156,9 @@ class EndToEndTest {
         target.screenshot(Page.ScreenshotOptions().setPath(shots.resolve("$name.png")).setFullPage(false))
     }
 
-    /** Whether the end of the message line can be seen, neither below the window nor behind the tab bar. */
-    private fun messageVisible(target: Page) = target.evalOnSelector(
-        "#message", "e => { const box = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(box.left + 4, box.bottom - 4)); }"
+    /** Whether the end of the element can be seen, neither below the window nor behind the tab bar. */
+    private fun endVisible(target: Page, selector: String) = target.evalOnSelector(
+        selector, "e => { const box = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(box.left + 4, box.bottom - 4)); }"
     ) as Boolean
 
     private fun waitForCallback(target: Page) = target.waitForURL({ it: String -> it.startsWith(callback) }, Page.WaitForURLOptions().setTimeout(15_000.0))
@@ -309,13 +309,13 @@ class EndToEndTest {
         val visible = mutableListOf<Boolean>()
         phone.route("**/account/confirm/start") { route ->
             steps += phone.textContent("#message").orEmpty()
-            visible += messageVisible(phone)
+            visible += endVisible(phone, "#message")
             shot(phone, "account-add-passkey-step1-phone")
             route.resume()
         }
         phone.route("**/account/passkeys/start") { route ->
             steps += phone.textContent("#message").orEmpty()
-            visible += messageVisible(phone)
+            visible += endVisible(phone, "#message")
             shot(phone, "account-add-passkey-step2-phone")
             removePhone()
             virtualAuthenticator(phone)
@@ -371,6 +371,9 @@ class EndToEndTest {
         page.setViewportSize(390, 844)
         page.navigate("$issuer/admin")
         shot(page, "users-phone")
+        page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+        assertTrue(endVisible(page, "footer"), "the tab bar must not cover the version")
+        shot(page, "version-phone")
         page.navigate("$issuer/admin/apps/new")
         shot(page, "app-new-phone")
         page.setViewportSize(1440, 900)

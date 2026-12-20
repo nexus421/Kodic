@@ -30,8 +30,8 @@ import kotlin.time.Duration
 /** The one timestamp format for everything Kodic prints, e.g. `19.09.2026 18:40:12 CEST`. */
 val timestampFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm:ss z", Locale.ENGLISH)
 
-/** Formats Unix milliseconds with [timestampFormat] in the host's zone. */
-fun formatTimestamp(millis: Long): String = Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).format(timestampFormat)
+/** Formats Unix milliseconds with [timestampFormat] in [zone], by default the host's. */
+fun formatTimestamp(millis: Long, zone: ZoneId = ZoneId.systemDefault()): String = Instant.ofEpochMilli(millis).atZone(zone).format(timestampFormat)
 
 /** Attempts per webhook: the first one plus this many retries. */
 const val WEBHOOK_RETRIES = 3

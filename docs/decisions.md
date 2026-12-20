@@ -66,6 +66,8 @@ Short list of what was decided and why. Reviews do not report these again. The r
 - **Pages show times in the browser's zone**, which `kodic.js` sends in a cookie. The server renders with it, so days
   and times are right without rewriting the page in the browser. The first page after a change of the zone still
   shows the old one. Stored data, webhooks and the console do not depend on it.
+- **The version is shown at the bottom of signed-in pages only**, like in Dirl. Sign-in, invite and error pages do not
+  name it, before the sign-in it is nobody's business.
 - **Design "Horizont"**: Dirl colours (blue, cyan, violet), wordmark "µkodic." that writes itself, icon "k.", success
   in violet. The small raised µ rises in last and says tiny and simple. It is only part of the wordmark, name and
   code stay Kodic and `kodic`. Green and red stay for status. A night sky with twinkling stars over the horizon, no space theme.

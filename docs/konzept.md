@@ -142,7 +142,7 @@ Versionen gegen Maven Central geprüft am 11.12.2026. Regel: immer die neueste n
 | Audit-Log | SQLite, jsonl | `jsonl`, eine Datei pro Monat | Einfacher. Nur wichtige Ereignisse, Filtern beim Lesen |
 | Session-Cookie | Ktor Sessions, eigenes | Eigenes Cookie `__Host-kodic_session`, Hash in DB | Wenig Magie, Widerruf über DB |
 | Logging | - | Klogger mit SLF4J-Provider | Wie Dirl |
-| Versionsanzeige | Manifest, generiert | `BuildConfig` (Version und Build-Zeit), bei jedem Build in `build/` erzeugt | Wie Dirl, im Startlog sichtbar |
+| Versionsanzeige | Manifest, generiert | `BuildConfig` (Version und Build-Zeit), bei jedem Build in `build/` erzeugt | Wie Dirl, im Startlog und für Angemeldete unten auf jeder Seite sichtbar, vor der Anmeldung nicht |
 | Config | - | JSON, kotlinx.serialization 1.13.0, `ignoreUnknownKeys = false` | Konvention |
 | Tests | - | kotlin-test, Ktor test-host, Playwright 1.66.1 (Java) | Ende-zu-Ende mit virtuellem Authenticator |
 

@@ -50,6 +50,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.exposed.v1.jdbc.Database
 import java.nio.file.Path
 import java.security.SecureRandom
+import java.time.ZoneId
 import kotlin.system.exitProcess
 import kotlin.time.Duration.Companion.minutes
 import io.ktor.client.engine.cio.CIO as ClientCIO
@@ -67,8 +68,11 @@ private const val EXIT_START_FAILED = 1
 
 private const val USAGE = "Usage: java -jar kodic.jar [config=<path> | config=-] [check | recover=<username> | rotate-key]"
 
-/** Version and build time for the log banner, e.g. `0.1.0 (built 11.12.2026 10:30:00 CET)`. */
-internal val appVersion: String = "${BuildConfig.VERSION} (built ${formatTimestamp(BuildConfig.BUILD_TIME)})"
+/**
+ * Version and build time for the log banner and the footer of the signed-in pages, e.g.
+ * `0.1.0 (built 11.12.2026 10:30:00 CET)`. The build time is shown in [zone], by default the host's.
+ */
+internal fun appVersion(zone: ZoneId = ZoneId.systemDefault()): String = "${BuildConfig.VERSION} (built ${formatTimestamp(BuildConfig.BUILD_TIME, zone)})"
 
 /** Scope for background work: webhooks and the maintenance jobs. */
 val backgroundScope = CoroutineScope(Dispatchers.Default + SupervisorJob() + CoroutineName("background"))
@@ -275,7 +279,7 @@ fun createServices(
 private fun announceStart(services: Services) {
     val config = services.config
     staticLog(KLogger.Level.INFO, TAG) {
-        "Kodic $appVersion on ${config.host}:${config.port} for ${config.issuer} (passkey RP ID '${config.rpId}') with ${services.clients.all().size} app(s)"
+        "Kodic ${appVersion()} on ${config.host}:${config.port} for ${config.issuer} (passkey RP ID '${config.rpId}') with ${services.clients.all().size} app(s)"
     }
     if (isLoopback(config.host).not()) {
         staticLog(KLogger.Level.WARN, TAG) {
