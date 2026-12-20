@@ -28,7 +28,10 @@ fun String.fromBase64Url(): ByteArray = Base64.getUrlDecoder().decode(this)
  * SHA-256 of [value] as lowercase hex. Every token is stored only in this form, so a copy of the database does not
  * contain a single usable token.
  */
-fun sha256Hex(value: String): String = MessageDigest.getInstance("SHA-256").digest(value.toByteArray()).toHexString()
+fun sha256Hex(value: String): String = sha256Hex(value.toByteArray())
+
+/** SHA-256 of [bytes] as lowercase hex. */
+fun sha256Hex(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).toHexString()
 
 /** Compares two secrets in constant time, so the response time does not leak how many leading characters match. */
 fun constantTimeEquals(expected: String, actual: String): Boolean =

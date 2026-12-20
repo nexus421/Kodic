@@ -1,6 +1,7 @@
 package bayern.kickner.kodic.web
 
 import bayern.kickner.kodic.TestClock
+import bayern.kickner.kodic.security.sha256Hex
 import bayern.kickner.kodic.testServices
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
@@ -43,7 +44,7 @@ class CacheHeaderTest {
     }
 
     @Test
-    fun `pages load stylesheet and script under an address of this build`(): Unit = testApplication {
+    fun `pages load stylesheet and script under an address of their content`(): Unit = testApplication {
         application { kodic(services) }
         val http = createClient { followRedirects = false }
 
@@ -54,6 +55,8 @@ class CacheHeaderTest {
             val answer = http.get(url)
             assertEquals(HttpStatusCode.OK, answer.status)
             assertEquals("public, max-age=3600", answer.headers[HttpHeaders.CacheControl])
+            // Other content gets another address, so browsers do not keep the old file after an update
+            assertEquals("/static/$file?v=${sha256Hex(answer.bodyAsText()).take(12)}", url)
         }
     }
 }

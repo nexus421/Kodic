@@ -87,6 +87,8 @@ Kodic decides who may enter every app behind it. This page says what it protects
 ## Known limits
 
 - One process, one SQLite file. No high availability by design.
+- Version and build time are shown after the sign-in only, but the sign-in page needs its stylesheet and script. Who
+  compares these public files with the releases can narrow down the version. Only updating helps against known holes.
 - The audit log is read whole for every activity view. A signed-in user who signs in to apps in a loop can grow it
   until reading it runs Kodic out of memory. Kodic expects a few users who trust each other, anonymous visitors
   cannot do this.

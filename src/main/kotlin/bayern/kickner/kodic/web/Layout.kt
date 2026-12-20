@@ -1,7 +1,7 @@
 package bayern.kickner.kodic.web
 
-import bayern.kickner.kodic.BuildConfig
 import bayern.kickner.kodic.appVersion
+import bayern.kickner.kodic.security.sha256Hex
 import bayern.kickner.kodic.user.User
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
@@ -38,6 +38,7 @@ import kotlinx.html.section
 import kotlinx.html.span
 import kotlinx.html.title
 import kotlinx.html.visit
+import java.util.concurrent.ConcurrentHashMap
 
 /** Fixed notices shown after a redirect. A code in the URL selects one, so no text can be injected via links. */
 private val notices = mapOf(
@@ -73,10 +74,19 @@ enum class Section(val path: String, val title: String, val icon: Icon, val admi
 enum class BadgeKind(val css: String) { OK("ok"), BAD("bad"), WARN("warn"), BRAND("brand"), MUTED("muted") }
 
 /**
- * Path of a file under `/static/` with the build time as query. Static files are cached for an hour, a new build gives
- * them a new address, so browsers load the new stylesheet and script right after an update.
+ * Path of a file under `/static/` with the start of its SHA-256 as query. Static files are cached for an hour, changed
+ * content gets a new address, so browsers load the new stylesheet and script right after an update. The sign-in page
+ * uses these addresses too, so neither version nor build time may be in them.
  */
-internal fun staticUrl(file: String) = "/static/$file?v=${BuildConfig.BUILD_TIME}"
+internal fun staticUrl(file: String) = "/static/$file?v=${staticHashes.computeIfAbsent(file, ::staticHash)}"
+
+/** Hashes of the static files by name, they never change while Kodic runs. */
+private val staticHashes = ConcurrentHashMap<String, String>()
+
+private fun staticHash(file: String): String {
+    val stream = checkNotNull(Section::class.java.getResourceAsStream("/static/$file")) { "No static file $file" }
+    return sha256Hex(stream.use { it.readBytes() }).take(12)
+}
 
 private fun HEAD.common(title: String) {
     meta(charset = "utf-8")

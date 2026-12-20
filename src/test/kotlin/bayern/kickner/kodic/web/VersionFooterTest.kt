@@ -32,11 +32,16 @@ class VersionFooterTest {
     }
 
     @Test
-    fun `pages before the sign-in do not show the version`(): Unit = testApplication {
+    fun `nothing before the sign-in tells version or build time`(): Unit = testApplication {
         val services = testServices()
         application { kodic(services) }
-        listOf("/login", "/account", "/invite/unknown", "/authorize?client_id=unknown", "/logout", "/nope").forEach { path ->
-            assertFalse(BuildConfig.VERSION in client.get(path).bodyAsText(), path)
+        listOf(
+            "/login", "/account", "/invite/unknown", "/authorize?client_id=unknown", "/logout", "/nope",
+            "/static/kodic.js", "/static/kodic.css", "/.well-known/openid-configuration", "/jwks"
+        ).forEach { path ->
+            val answer = client.get(path)
+            val all = answer.headers.entries().joinToString() + answer.bodyAsText()
+            listOf(BuildConfig.VERSION, BuildConfig.BUILD_TIME.toString()).forEach { assertFalse(it in all, "$path tells $it") }
         }
     }
 }
