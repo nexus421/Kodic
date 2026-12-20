@@ -17,6 +17,12 @@ Short list of what was decided and why. Reviews do not report these again. The r
 - **Step-up also guards the way to a new admin passkey**: an admin adding a passkey, a passkey link for an admin and
   an admin invite. A new passkey passes every later step-up, so a session alone must not be able to create one. The
   invite and passkey link forms always ask, the server only insists where admin rights are at stake.
+- **No step-up for groups, profiles and passkey links of normal users.** A stolen admin session or an unlocked
+  computer can use them to get into the apps. Accepted: locking the computer is the user's job, and more
+  confirmations would only be in the way.
+- **`prompt=login` and `max_age` are requests, not a guarantee.** They travel in the browser's address, so whoever
+  has the session can remove them. Kodic cannot notice that. An app that insists on a fresh sign-in has to check
+  `auth_time` in the ID token, which Kodic always sends.
 - **Groups** as plain names per user, `groups` claim with scope `groups`, `allowedGroups` per client. No custom
   claims beyond that.
 - **Only the claims Kodic keeps**: `sub`, `preferred_username`, `name`, `email`, `email_verified`, `groups`. Scope

@@ -409,6 +409,7 @@ Referenz: Design-Canvas in Claude (privat), Boards "H · Finaler Kandidat", "Ico
 | `InviteServiceTest.singleUse` | Zweimal `consume` | Zweites Mal `null` |
 | `InviteServiceTest.expired` | | `null` |
 | `PasskeyServiceTest.lastPasskey` | Einzigen Passkey löschen | `LastPasskey` |
+| `PasskeyVerificationTest` (nachgebauter Passkey `SoftPasskey`) | Falsche Origin, RP-ID, Challenge, Signatur, fehlende User Verification, fremder Passkey, alter Zähler | Registrierung, Login und Step-up lehnen ab |
 | `CeremonyStoreTest.ttlAndSingleUse` | | Nach TTL und nach `take` weg |
 | `SigningKeysTest.createThenLoad` | Erst erzeugen, dann laden | Gleicher `kid`, Datei 0600 |
 | `SigningKeysTest.corruptFile` | | `Failure`, Datei unverändert |

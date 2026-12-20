@@ -63,8 +63,10 @@ Kodic decides who may enter every app behind it. This page says what it protects
   mail trust it, only tick it for addresses you know.
 - **No refresh tokens and no back-channel logout.** Signing out at Kodic ends the Kodic session, not the sessions
   apps keep themselves.
-- **Step-up only for apps and roles.** The rest of user administration has no extra passkey confirmation: a stolen
-  admin session can invite (also new admins), edit, disable and delete users until it ends (12 hours by default).
+- **Step-up only for apps, roles and new admin passkeys.** The rest of user administration has no extra passkey
+  confirmation. Until it ends (12 hours by default), a stolen admin session can invite normal users, change profiles,
+  groups and email addresses, disable and delete users, and create passkey links for normal users. Through groups or
+  such a link it can also get into the apps, but it cannot create a new admin or an admin passkey.
 
 ## What you should do
 

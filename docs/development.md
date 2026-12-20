@@ -31,6 +31,12 @@ the Ktor module with `testApplication`. The OIDC endpoints have one route test c
 refused request, the error codes, headers and the ID token, so a change to the endpoints shows up in CI. JUnit silently skips test methods that do not return `Unit`, so write
 `fun x(): Unit = testApplication { ... }`.
 
+`PasskeyVerificationTest` checks what Kodic must refuse: passkey answers with a foreign origin, RP ID or challenge,
+without user verification, with a wrong signature, a counter that does not grow or the passkey of another account, for
+registration, login and step-up. A browser never gives such answers, so `SoftPasskey` builds them in software. Every
+wrong answer differs in one value from an accepted one. Extend it when the WebAuthn settings in `PasskeyService`
+change.
+
 ### Browser tests
 
 ```bash
