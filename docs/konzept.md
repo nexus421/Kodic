@@ -2,9 +2,9 @@
 
 **Kodic** (Kotlin Digital Identity Center), geschrieben als Wortmarke **µkodic.**, Paket `bayern.kickner.kodic`.
 
-Stand: 11.12.2026. Status: Entwurf, mit Marvin durchgesprochen. Alle Entscheidungen aus der Besprechung sind eingearbeitet. Was noch offen ist, steht in Abschnitt 14. Der frühere Arbeitstitel war Keyp, der Prüfbericht `konzept-pruefung.md` bezieht sich noch auf diesen ersten Entwurf.
+Stand: 21.12.2026. Status: umgesetzt (0.7.0), wird mit dem Code gepflegt. Was noch offen ist, steht in Abschnitt 14. Der frühere Arbeitstitel war Keyp, der Prüfbericht `konzept-pruefung.md` bezieht sich noch auf diesen ersten Entwurf.
 
-Das Projekt ist ein **Experiment und Proof of Concept**. Vor 1.0 gibt es nur die Fat-JAR. Für 1.0 ist voraussichtlich ein Docker-Image geplant.
+Kodic läuft produktiv, 1.0 folgt nach der Testphase. Vor 1.0 gibt es nur die Fat-JAR. Für 1.0 ist voraussichtlich ein Docker-Image geplant.
 
 ## 1. Ausgangslage & Ziel
 
