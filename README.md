@@ -28,8 +28,8 @@
   <a href="docs/screenshots.md">More screenshots</a>
 </p>
 
-> [!WARNING]
-> Kodic is a proof of concept and not in real operation yet. It passes its unit, browser and conformance tests. Before
+> [!NOTE]
+> Kodic runs in production, 1.0 follows after the test phase. It passes its unit, browser and conformance tests. Before
 > 1.0 there is only the fat JAR, a Docker image is planned for 1.0. Breaking changes to config and database are
 > announced in the release notes.
 
@@ -66,8 +66,8 @@
 Kodic follows KISS and should stay small, in the code and in daily use: as little configuration as possible, as
 much as needed. Every feature brings new settings, new pages and new things that can break, and in an identity
 provider every one of them is one more thing to trust. So new features are not ruled out, but most requests will be
-declined, good ideas included. As long as Kodic is a proof of concept, expect changes, after 1.0 security fixes, bug
-fixes and dependency updates keep coming.
+declined, good ideas included. Until 1.0 expect changes, after 1.0 security fixes, bug fixes and dependency updates
+keep coming.
 
 Kodic will not get:
 
