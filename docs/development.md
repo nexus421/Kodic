@@ -84,6 +84,10 @@ Always take the newest released version, checked on Maven Central. The build rej
 versions, so version ranges of libraries cannot pull them in either. A Gradle update also needs the new
 `distributionSha256Sum` in `gradle/wrapper/gradle-wrapper.properties`.
 
+The actions in `.github/workflows` are pinned to commit hashes. Once a week [Dependabot](../.github/dependabot.yml)
+opens one pull request against `master` with all new versions, hash and version comment. Actions pinned to a hash get
+no Dependabot alerts, these pull requests are the only way their fixes arrive.
+
 ## Icons
 
 `src/main/resources/static/icon.svg` is the app icon. `./gradlew renderIcons` renders the PNG versions

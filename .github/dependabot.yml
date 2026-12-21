@@ -1,0 +1,15 @@
+# Keeps the actions in .github/workflows current. They are pinned to commit hashes, Dependabot replaces the hash and
+# the version comment behind it. At most one pull request a week for all of them, against master.
+# Actions pinned to a hash get no Dependabot alerts, so these pull requests are the only way fixes arrive.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    # The assignment makes GitHub send a notification, also without watching the repository.
+    assignees:
+      - nexus421
+    groups:
+      actions:
+        patterns: ["*"]
