@@ -8,7 +8,7 @@ Kodic läuft produktiv, 1.0 folgt nach der Testphase. Vor 1.0 gibt es nur die Fa
 
 ## 1. Ausgangslage & Ziel
 
-Pocket ID war attraktiv, weil es hübsch und einfach war. Mit v3.0 kommen MCP-Server, Terraform, HA, LDAP, Custom Claims, Theming usw. dazu. Ziel ist ein eigener OIDC-Provider, der dauerhaft auf das Nötigste reduziert bleibt:
+Pocket ID war attraktiv, weil es hübsch und einfach war. Mit v3.0 kamen MCP-Server, Terraform, HA und Theming dazu, LDAP und Custom Claims gab es schon vorher. Ziel ist ein eigener OIDC-Provider, der dauerhaft auf das Nötigste reduziert bleibt:
 
 - Login an selbst gehosteten Apps (Dirl, Kovexy, Nextcloud, Immich ...) per Passkey.
 - Eine einzige JAR, eine JSON-Config, eine SQLite-Datei, ein Schlüssel-File, ein Audit-Log.

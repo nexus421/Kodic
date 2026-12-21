@@ -120,9 +120,9 @@ As a service with systemd and a reverse proxy see [Deployment](docs/deployment.m
 
 ## Background
 
-Kodic (Kotlin Digital Identity Center) exists because Pocket ID, which was pleasant and simple, grew towards MCP
-servers, Terraform, high availability, LDAP and theming. Kodic keeps to the small part: let a few people sign in to
-self-hosted apps with passkeys, simply, stably and securely.
+Kodic (Kotlin Digital Identity Center) exists because Pocket ID, which was pleasant and simple, grew: first LDAP and
+custom claims, with 3.0 an MCP server, Terraform, high availability and theming. Kodic keeps to the small part: let a
+few people sign in to self-hosted apps with passkeys, simply, stably and securely.
 
 Kodic is written with AI. Code, tests and documentation were created with Claude by Anthropic, directed, tested and
 reviewed by me.
