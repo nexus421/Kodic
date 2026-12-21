@@ -92,25 +92,26 @@ stay a risk forever.
 
 ## Command line tools
 
-Both run as a second process next to the running server and change the same files, so they must run as the
-service's user. With the unit above:
+Both change the files of the service, so they run as its dynamic user while Kodic is stopped. systemd does not
+document two units under the same dynamic user at the same time. With the unit above:
 
 ```bash
+sudo systemctl stop kodic
 sudo cat /etc/kodic/config.json | sudo systemd-run --unit=kodic-cli --pipe --wait --collect \
   -p DynamicUser=yes -p User=kodic -p StateDirectory=kodic -p WorkingDirectory=/var/lib/kodic \
   /usr/bin/java -jar /opt/kodic/kodic.jar config=- recover=alice
+sudo systemctl start kodic
 ```
 
 - `recover=<username>` writes a one-time "add a passkey" link for that user to the output, valid 24 hours. For an
   admin who lost every passkey. Whoever can run it already has the server, so it opens no new door. It is logged in
   the audit log and sent by webhook.
-- `rotate-key` replaces the signing key at once, for example when a backup with the key leaked. The old key stays in
-  `/jwks` for a day, a running Kodic picks the new key up within a minute. If the service cannot read the new file
-  (another owner), its log says so, it keeps signing with the old key and leaves the file alone until it can read it.
+- `rotate-key` replaces the signing key at once, for example when a backup with the key leaked. Kodic signs with the
+  new key once it is started again, the old key stays in `/jwks` for a day.
 - `check` only validates the config.
 
-This `systemd-run` call is written from the systemd documentation and was not tried on a real server yet. Without
-the unit (a plain `java -jar` setup) run the same JAR with the same config as the user that owns `dataDir`.
+Tested on a production server with `check` and `recover`, the link added a passkey. Without the unit (a plain
+`java -jar` setup) run the same JAR with the same config as the user that owns `dataDir`.
 
 ## Updates
 
