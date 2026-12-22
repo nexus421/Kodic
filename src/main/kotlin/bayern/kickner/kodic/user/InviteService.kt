@@ -93,7 +93,7 @@ class InviteService(
             .sortedByDescending { it.expiresAt }
     }
 
-    /** Deletes the open invite [id]. False when there is none. */
+    /** Deletes the open invite [id] and returns it. `null` when there is none. */
     fun revoke(id: String): OpenInvite? = transaction(db) {
         val invite = openInvites().firstOrNull { it.id == id } ?: return@transaction null
         Invites.deleteWhere { Invites.id eq id }

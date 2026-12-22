@@ -30,7 +30,7 @@ Kodic decides who may enter every app behind it. This page says what it protects
   `Referrer-Policy: same-origin` keeps browsers sending it.
 - **Strict Content Security Policy**: own scripts and styles only, no inline script, no framing, forms only to Kodic
   (the logout page additionally to the one registered target of the app).
-- **Rate limit**: 20 attempts per minute and client address on login, invite and token endpoints.
+- **Rate limit**: 20 attempts per minute and client address on login, passkey confirmation, invite and token endpoints.
 - **Signing keys** (RSA 3072, RS256) rotate every 90 days, published two days ahead, the old key stays one day.
   `rotate-key` replaces the key at once.
 - **Audit log** of sign-ins, passkey changes, admin actions, key changes and problems, 90 days. Failed sign-ins are

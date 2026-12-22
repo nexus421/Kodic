@@ -190,7 +190,7 @@ RP-ID und Origin werden aus `issuer` abgeleitet. Ein Wechsel der Domain macht al
 | Auth-Code | 60 s |
 | Einladung, Passkey-Link | 24 h |
 | Passkey-Zeremonie | 5 min |
-| Rate-Limit | 20 Versuche pro Minute und IP auf Login, Einladung und Token |
+| Rate-Limit | 20 Versuche pro Minute und IP auf Login, Passkey-Bestätigung, Einladung und Token |
 | Audit-Log | 90 Tage |
 | Schlüsselrotation | alle 90 Tage, neuer Schlüssel 2 Tage vorher veröffentlicht, alter bleibt 1 Tag |
 
@@ -260,8 +260,8 @@ Bei der Umsetzung gefunden: Browser wenden `form-action` auch auf die Weiterleit
 
 ### `maintenance`
 
-- `CleanupJob` (alle 10 min): abgelaufene Codes, Access-Tokens, Sessions, Einladungen. Einmal täglich: Audit-Dateien älter als 90 Tage.
-- `KeyRotationJob` (beim Start und täglich): `SigningKeys.rotateIfDue()`.
+- `CleanupJob` (jede Minute): abgelaufene Codes, Access-Tokens, Sessions, Einladungen. Einmal täglich: Audit-Dateien älter als 90 Tage.
+- `KeyRotationJob` (beim Start und jede Minute): `SigningKeys.rotateIfDue()`.
 
 ## 9. Datenmodell (SQLite via Exposed)
 
@@ -380,7 +380,7 @@ Referenz: Design-Canvas in Claude (privat), Boards "H · Finaler Kandidat", "Ico
 | Benutzer nicht in `allowedGroups` des Clients | Redirect mit `access_denied`, Audit `ACCESS_DENIED_GROUP` |
 | `pkce: false` und Client sendet keine Challenge | Erlaubt, nur bei Clients mit Secret |
 | `pkce: false` und Client sendet Challenge | Wird geprüft, Hinweis in der Admin-Seite |
-| `pkce: false` ohne Secret in der Config | Config abgelehnt, Exit 78 |
+| App ohne Secret und ohne PKCE | Speichern abgelehnt, solche Apps brauchen immer PKCE |
 | `sessionLifetimeHours` > 24 | Config abgelehnt |
 | `recover=<username>` für unbekannten Benutzer | Fehlermeldung, Exit 78 |
 | Rotation fällig während des Betriebs | Neuer Schlüssel erscheint 2 Tage vorher in `/jwks`, erst dann wird damit signiert |

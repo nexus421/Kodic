@@ -48,7 +48,7 @@ data class AppConfig(
     /** Lifetime of an invite or passkey link in hours, for messages. */
     val inviteLifetimeHours: Long get() = INVITE_LIFETIME.inWholeHours
 
-    /** Attempts per minute and client address on login, invite and token endpoints, fixed. */
+    /** Attempts per minute and client address on login, passkey confirmation, invite and token endpoints, fixed. */
     val rateLimitPerMinute: Int get() = RATE_LIMIT_PER_MINUTE
 }
 

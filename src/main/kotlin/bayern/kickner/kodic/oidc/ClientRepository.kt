@@ -99,7 +99,7 @@ sealed class ClientError(val message: String) {
     data object TooManyRedirectUris : ClientError("An app can have at most $MAX_REDIRECT_URIS redirect URIs.")
     /** One redirect URI is not acceptable, [problem] says why. */
     class InvalidRedirectUri(uri: String, problem: String) : ClientError("The address '$uri' $problem.")
-    /** A group that does not exist, or too many. */
+    /** A group name that is not valid, or too many. Whether the group exists is not checked. */
     data object InvalidGroup : ClientError("Choose at most $MAX_GROUPS of the existing groups.")
     /** A public client was saved without PKCE. */
     data object PkceRequired : ClientError("Apps without their own server always need PKCE.")

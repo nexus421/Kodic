@@ -73,7 +73,7 @@ data class RegistrationCeremony(
  * The start of a ceremony as sent to the browser.
  *
  * @property optionsJson `{"publicKey": {...}}` in the JSON form of the WebAuthn specification, binary values as
- * URL-safe Base64. `webauthn.js` decodes it.
+ * URL-safe Base64. `kodic.js` decodes it.
  */
 data class CeremonyStart(val ceremonyId: String, val optionsJson: String)
 

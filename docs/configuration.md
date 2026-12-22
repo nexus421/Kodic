@@ -59,7 +59,7 @@ failed delivery three times with growing pauses. Messages never contain links, t
 
 Not configurable on purpose: access and ID tokens 60 minutes, authorization codes 60 seconds and once, invite and
 passkey links 24 hours and once, passkey dialogs 5 minutes, 20 attempts per minute and client address on login,
-invite and token endpoints, audit entries 90 days, signing key rotation every 90 days.
+passkey confirmation, invite and token endpoints, audit entries 90 days, signing key rotation every 90 days.
 
 ## Scopes and claims
 

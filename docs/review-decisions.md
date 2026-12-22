@@ -243,3 +243,19 @@ Check here before raising a point again.
 - Location: src/main/resources/static/kodic.js (copy)
 - Decision: implemented
 - Reason: a second click within two seconds took "Copied" for the original text and put it back afterwards.
+
+## 2026-12-22: Missing column, old id_token_hint, the same code twice at once
+- Source: private review of 2026-12-22, points F3, F4 and F5, all reproduced with the JAR
+- Location: Main.kt, oidc/Claims.kt (audienceOfIdTokenHint), oidc/TokenService.kt
+- Decision: rejected, listed in decisions.md
+- Reason: (F3) Only an update with a new column is affected and the release notes name it. (F4) Only an app that sends
+  no client_id, one day after its key was retired, and the user is signed out anyway. (F5) The first token stayed
+  valid in 1 of 30 tries, it went to a request with the right client and PKCE verifier. A fix would rebuild the token
+  issue.
+
+## 2026-12-22: Docs and KDoc that disagreed with the code
+- Source: private review of 2026-12-22, doc corrections for Kodic
+- Location: CLAUDE.md, docs/configuration.md, docs/security.md, docs/konzept.md, four KDoc comments
+- Decision: implemented
+- Reason: the rate limit covers the passkey confirmation too, both maintenance jobs run every minute, Kodic is in
+  production, an app without secret and PKCE is refused when saving. Texts only.

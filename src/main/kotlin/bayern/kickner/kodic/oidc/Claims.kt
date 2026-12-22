@@ -61,7 +61,8 @@ fun Map<String, Any>.toJson(): JsonObject = JsonObject(
 
 /**
  * The `aud` of an ID token Kodic issued itself, used as `id_token_hint` at logout. The signature and issuer must
- * be Kodic's, expiry does not matter (the hint usually is an old token). `null` for anything else.
+ * be Kodic's, expiry does not matter (the hint usually is an old token). `null` for anything else, also for a token
+ * whose signing key was rotated out: an app that sends its `client_id` as well does not depend on it.
  */
 fun audienceOfIdTokenHint(hint: String, keys: SigningKeys, issuer: String): String? = runCatching {
     val jwt = SignedJWT.parse(hint)

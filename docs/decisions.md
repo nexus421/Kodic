@@ -87,6 +87,16 @@ Short list of what was decided and why. Reviews do not report these again. The r
 - **The logout page allows the app's registered target in `form-action`**: browsers apply `form-action` to the
   redirect after the post, without it RP-initiated logout could not return to the app. For a native app's own scheme
   (`com.example.notes:/logout`) the scheme alone is allowed, Chrome does not match such an address with a host.
+- **SQLite transactions stay deferred**, no `transaction_mode=IMMEDIATE`. It would make every page and `/healthz` wait
+  for each writer and cut the read throughput under load to about half or less. Instead redeeming a code starts with
+  its write, then SQLite waits for another writer. A transaction that reads first is repeated twice after a short
+  pause. If the database stays busy, the visitor gets a short page with 503, an app the same as JSON.
+- **A database without a column the new version needs** ends with exit 1 and a stack trace, not with 78. The release
+  notes name the column, a check of its own is not worth it before 1.0.
+- **`id_token_hint` alone does not lead back to the app once its signing key was rotated out.** The user is signed out
+  and stays at Kodic. An app that sends `client_id` as well is not affected.
+- **The same code sent twice at the very same moment** can leave the first token valid when the replay is handled before
+  that token is stored. That token still went only to a request with the right client and PKCE verifier.
 - **Conformance suite by hand, not in CI.** The hosted OpenID suite needs an interactive passkey login. CI covers
   the endpoints with route tests instead, and every finding of the suite gets one.
 - **`/userinfo` takes the access token only from the `Authorization: Bearer` header**, not from a form body (RFC
