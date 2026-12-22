@@ -48,18 +48,20 @@ private fun contentSecurityPolicy(formTarget: String?) =
     "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; frame-ancestors 'none'; " +
         "form-action 'self'${formTarget?.let { " $it" }.orEmpty()}; base-uri 'none'"
 
-/** An extra origin a page's form may end up at, see [allowFormTarget]. */
+/** An extra origin or scheme a page's form may end up at, see [allowFormTarget]. */
 private val FormTarget = AttributeKey<String>("FormTarget")
 
 /**
  * Lets the forms of this page lead to the origin of [url]. Browsers apply `form-action` to the redirect after a form
- * post as well, so the logout page needs the registered target of the app.
+ * post as well, so the logout page needs the registered target of the app. For a native app's own scheme the scheme
+ * alone is allowed, Chrome does not match such an address with a host.
  */
 fun ApplicationCall.allowFormTarget(url: String) {
     val uri = runCatching { URI(url) }.getOrNull() ?: return
-    val scheme = uri.scheme ?: return
-    val host = uri.host ?: return
-    attributes.put(FormTarget, "$scheme://$host${if (uri.port == -1) "" else ":${uri.port}"}")
+    val scheme = uri.scheme?.lowercase() ?: return
+    val target = if (scheme != "http" && scheme != "https") "$scheme:"
+    else "$scheme://${uri.host ?: return}${if (uri.port == -1) "" else ":${uri.port}"}"
+    attributes.put(FormTarget, target)
 }
 
 /** Everything the routes need, wired once in `Main.kt`. */

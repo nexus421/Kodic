@@ -195,7 +195,8 @@ function copy(button) {
     if (!field) return;
     const label = button.querySelector("span");
     const done = () => {
-        if (!label) return;
+        // A second click while it still says so would keep "Copied" for good
+        if (!label || label.textContent === "Copied") return;
         const before = label.textContent;
         label.textContent = "Copied";
         setTimeout(() => { label.textContent = before; }, 2000);

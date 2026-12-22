@@ -343,4 +343,15 @@ class AppRoutesTest {
         assertContains(foreign.headers["Content-Security-Policy"].orEmpty(), "form-action 'self';")
         assertContains(client.get("/login").headers["Content-Security-Policy"].orEmpty(), "form-action 'self';")
     }
+
+    @Test
+    fun `the logout page allows the scheme of a native app, not of a foreign one`(): Unit = testApplication {
+        val targets = listOf("com.example.notes:/logout", "com.example.notes://logout")
+        val local = testServices(clock, clients = testClients.map { if (it.id == "app") it.copy(postLogoutRedirectUris = targets) else it })
+        application { kodic(local) }
+        suspend fun policyFor(target: String) =
+            client.get("/logout?client_id=app&post_logout_redirect_uri=${URLEncoder.encode(target, Charsets.UTF_8)}").headers["Content-Security-Policy"].orEmpty()
+        targets.forEach { assertContains(policyFor(it), "form-action 'self' com.example.notes:;") }
+        assertContains(policyFor("com.evil.app:/logout"), "form-action 'self';")
+    }
 }

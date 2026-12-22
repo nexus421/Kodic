@@ -230,3 +230,16 @@ Check here before raising a point again.
   before they write are repeated after a short pause. If the database stays busy, the answer is a 503 with a short
   text, any other failure a 500 without the error text, which only goes to the log. Accepted: four or more admins
   changing something at the same moment can still see the busy answer.
+
+## 2026-12-22: Signing out did not lead back into a native app
+- Source: private review of 2026-12-22, point F2, reproduced in Chromium 149 and 161
+- Location: src/main/kotlin/bayern/kickner/kodic/web/KodicModule.kt (allowFormTarget)
+- Decision: implemented
+- Reason: the review took this for a limit of Chrome. But the logout page never allowed a target without a host, and
+  Chrome does not match an own scheme with one. The scheme alone works, other schemes stay blocked.
+
+## 2026-12-22: The copy button could say "Copied" for good
+- Source: private review of 2026-12-22, point F6
+- Location: src/main/resources/static/kodic.js (copy)
+- Decision: implemented
+- Reason: a second click within two seconds took "Copied" for the original text and put it back afterwards.

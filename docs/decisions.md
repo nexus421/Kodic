@@ -85,7 +85,8 @@ Short list of what was decided and why. Reviews do not report these again. The r
 - **`Referrer-Policy: same-origin`**, not `no-referrer`: with `no-referrer` browsers send `Origin: null` on form posts
   and the origin check would reject them.
 - **The logout page allows the app's registered target in `form-action`**: browsers apply `form-action` to the
-  redirect after the post, without it RP-initiated logout could not return to the app.
+  redirect after the post, without it RP-initiated logout could not return to the app. For a native app's own scheme
+  (`com.example.notes:/logout`) the scheme alone is allowed, Chrome does not match such an address with a host.
 - **Conformance suite by hand, not in CI.** The hosted OpenID suite needs an interactive passkey login. CI covers
   the endpoints with route tests instead, and every finding of the suite gets one.
 - **`/userinfo` takes the access token only from the `Authorization: Bearer` header**, not from a form body (RFC
