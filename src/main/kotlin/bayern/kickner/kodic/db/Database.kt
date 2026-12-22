@@ -12,8 +12,9 @@ import java.sql.Connection
  * Opens (and creates if needed) the SQLite database at [file] and creates missing tables.
  *
  * Every new connection switches on foreign keys (SQLite has them off per connection), WAL mode (readers do not
- * block the writer) and a busy timeout (a second writer waits instead of failing at once). SQLite only supports
- * serializable transactions, which Exposed needs to know.
+ * block the writer) and a busy timeout (a second writer waits instead of failing at once). The timeout only helps a
+ * transaction that starts with its write: after a read SQLite refuses the write at once while another one runs. SQLite
+ * only supports serializable transactions, which Exposed needs to know.
  */
 fun openDatabase(file: Path): Database {
     file.toAbsolutePath().parent?.let { Files.createDirectories(it) }
@@ -29,6 +30,9 @@ fun openDatabase(file: Path): Database {
         },
         databaseConfig = DatabaseConfig {
             defaultIsolationLevel = Connection.TRANSACTION_SERIALIZABLE
+            // Exposed repeats a failed transaction twice, by default at once. The pause gives the other writer time to end
+            defaultMinRetryDelay = 20
+            defaultMaxRetryDelay = 100
         }
     )
     transaction(database) {

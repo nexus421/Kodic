@@ -134,8 +134,8 @@ private val SecurityHeaders = createApplicationPlugin("SecurityHeaders") {
         val status = content.status ?: call.response.status() ?: HttpStatusCode.OK
         call.response.header(HttpHeaders.CacheControl, if (static && status.isSuccess()) "public, max-age=3600" else "no-store")
     }
-    // Ktor answers an uncaught exception with a 500 that skips the hook above
-    on(CallFailed) { call, _ -> call.response.header(HttpHeaders.CacheControl, "no-store") }
+    // Ktor's own answer to an uncaught exception shows its text and skips the hook above
+    on(CallFailed) { call, cause -> call.respondFailure(cause) }
 }
 
 /** The Ktor module. Kept apart from the server setup so route tests can host it. */

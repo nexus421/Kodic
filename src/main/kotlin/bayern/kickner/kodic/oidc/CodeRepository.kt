@@ -81,17 +81,22 @@ class CodeRepository(
         return code
     }
 
-    /** Marks [code] used. Only one caller can ever get [CodeRedemption.Valid] for the same code. */
+    /**
+     * Marks [code] used. Only one caller can ever get [CodeRedemption.Valid] for the same code.
+     *
+     * The update comes first on purpose: SQLite lets a transaction that starts with a write wait for another writer.
+     * One that has read before fails at once with SQLITE_BUSY, two sign-ins at the same moment ended in a 500 that way.
+     */
     fun redeem(code: String): CodeRedemption = transaction(db) {
         val hash = sha256Hex(code)
         val now = clock()
-        val row = AuthCodes.selectAll().where { AuthCodes.codeHash eq hash }.singleOrNull() ?: return@transaction CodeRedemption.Invalid
-        if (row[AuthCodes.usedAt] != null) return@transaction CodeRedemption.Replayed(row[AuthCodes.id], row[AuthCodes.userId])
-
         val claimed = AuthCodes.update({ (AuthCodes.codeHash eq hash) and AuthCodes.usedAt.isNull() and (AuthCodes.expiresAt greater now) }) {
             it[AuthCodes.usedAt] = now
         } == 1
-        if (claimed.not()) return@transaction CodeRedemption.Invalid
+        val row = AuthCodes.selectAll().where { AuthCodes.codeHash eq hash }.singleOrNull() ?: return@transaction CodeRedemption.Invalid
+        if (claimed.not()) {
+            return@transaction if (row[AuthCodes.usedAt] != null) CodeRedemption.Replayed(row[AuthCodes.id], row[AuthCodes.userId]) else CodeRedemption.Invalid
+        }
 
         CodeRedemption.Valid(
             StoredCode(

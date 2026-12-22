@@ -220,3 +220,13 @@ Check here before raising a point again.
   would not hold: a stolen session of a normal user could add its own passkey and sign in freshly with it. So every
   user now confirms with an existing passkey before adding one. Still accepted: a stolen session can remove passkeys
   except the last, and a stolen admin session can create passkey links for normal users.
+
+## 2026-12-22: Two sign-ins at the same moment, one ended in a 500
+- Source: private review of 2026-12-22, point F1, reproduced on a real disk (20 of 40 pairs without the fix, 0 with it)
+- Location: oidc/CodeRepository.kt (redeem), db/Database.kt, web/FailureAnswer.kt, web/KodicModule.kt
+- Decision: implemented
+- Reason: redeem read the code before it wrote. SQLite refuses the write of such a transaction at once while another
+  one writes, the busy timeout does not apply. The update comes first now and waits. Other transactions that read
+  before they write are repeated after a short pause. If the database stays busy, the answer is a 503 with a short
+  text, any other failure a 500 without the error text, which only goes to the log. Accepted: four or more admins
+  changing something at the same moment can still see the busy answer.
