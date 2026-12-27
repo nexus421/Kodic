@@ -14,7 +14,7 @@ so a typo never falls back to a default silently. Every problem is reported at o
 ```
 
 [config.example.json](../config.example.json) holds the server settings with their
-defaults (`dataDir` set for the systemd unit). Apps are not part of the config: they are added under **Admin › Apps**
+defaults (`dataDir` set for the systemd unit and the Docker image). Apps are not part of the config: they are added under **Admin › Apps**
 (see [usage](usage.md#apps)) and live in the database.
 
 ## Full example
@@ -42,9 +42,9 @@ Every field, with the webhook:
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `issuer` | String | required | Public base URL, `https` (http only for localhost), lowercase host, no default port, no path. Passkeys are bound to its host: changing it later makes every passkey unusable |
-| `host` | String | `127.0.0.1` | Bind address. TLS belongs to the reverse proxy |
+| `host` | String | `127.0.0.1` | Bind address, `0.0.0.0` in the Docker image. TLS belongs to the reverse proxy |
 | `port` | Int | `8090` | |
-| `dataDir` | String | `data` | Holds `kodic.db`, `signing-keys.json` and `audit/`. With the systemd unit `/var/lib/kodic` |
+| `dataDir` | String | `data` | Holds `kodic.db`, `signing-keys.json` and `audit/`. With the systemd unit and in the Docker image `/var/lib/kodic` |
 | `rpName` | String | `Kodic` | Name shown in the passkey dialog |
 | `sessionLifetimeHours` | Int | `12` | Kodic session, absolute, 1 to 24. After it a passkey is needed again |
 | `webhook` | Object | none | KNot target, see below |

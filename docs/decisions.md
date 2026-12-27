@@ -102,7 +102,12 @@ Short list of what was decided and why. Reviews do not report these again. The r
 - **`/userinfo` takes the access token only from the `Authorization: Bearer` header**, not from a form body (RFC
   6750 section 2.2 makes the body optional, OIDC recommends the header). Tokens in a body end up in logs and proxies
   more easily, and common client libraries use the header. The conformance suite only warns about it.
-- **Fat JAR only before 1.0**, Docker image planned for 1.0.
+- **The fat JAR with systemd is the recommended way, the Docker image an offer** for hosts that run everything in Docker.
+  It changes nothing in Kodic: no environment variables for the config, no proxy and no TLS in the compose file. The
+  author does not run it himself, so CI tests it on every push.
+- **The image is built from the released JAR**, not from source, and its base is not pinned in the Dockerfile. A daily
+  rebuild brings security updates of Corretto and Amazon Linux to the latest release only.
+- **A Docker problem never holds back a release.** The JAR is attached first, the image job tests and pushes afterwards.
 - **Releases carry only the JAR and its sum.** The systemd unit and the example config are downloaded from `master`,
   which matches the latest release, the same as in Dirl.
 - **The unit hands the config over on standard input** (`StandardInput=file:`, `config=-`), not with

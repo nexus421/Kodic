@@ -1,0 +1,32 @@
+# Kodic with Docker Compose, see docs/deployment.md "Docker".
+#
+# Next to this file: config.json (from config.example.json, with "host": "0.0.0.0") and the directory data, both
+# owned by UID 10001. TLS stays with your reverse proxy, it forwards the issuer's host to 127.0.0.1:8090.
+services:
+  kodic:
+    # latest is the newest release. For a fixed release use its version as tag instead.
+    image: ghcr.io/nexus421/kodic:latest
+    restart: unless-stopped
+    # Never without 127.0.0.1: whoever reaches Kodic past the proxy can fake the client address.
+    ports:
+      - "127.0.0.1:8090:8090"
+    volumes:
+      - ./config.json:/etc/kodic/config.json:ro
+      - ./data:/var/lib/kodic
+    # Times in the log and in webhooks are UTC, unless you set your zone:
+    # environment:
+    #   TZ: Europe/Berlin
+    # The same restrictions as deploy/kodic.service: only the data directory is writable, no capabilities, no core
+    # dumps.
+    read_only: true
+    tmpfs:
+      # The SQLite driver unpacks its native library to /tmp and loads it. Docker's default is noexec, then Kodic ends
+      # with "Database could not be opened".
+      - /tmp:exec
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    ulimits:
+      core: 0
+    mem_limit: 512m

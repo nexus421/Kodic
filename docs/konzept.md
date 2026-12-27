@@ -4,7 +4,7 @@
 
 Stand: 21.12.2026. Status: umgesetzt (0.7.0), wird mit dem Code gepflegt. Was noch offen ist, steht in Abschnitt 14. Der frühere Arbeitstitel war Keyp, der Prüfbericht `konzept-pruefung.md` bezieht sich noch auf diesen ersten Entwurf.
 
-Kodic läuft produktiv, 1.0 folgt nach der Testphase. Vor 1.0 gibt es nur die Fat-JAR. Für 1.0 ist voraussichtlich ein Docker-Image geplant.
+Kodic läuft produktiv, 1.0 folgt nach der Testphase. Empfohlen ist die Fat-JAR mit systemd, das Docker-Image ist ein Angebot für Docker-Hosts.
 
 ## 1. Ausgangslage & Ziel
 
@@ -454,7 +454,7 @@ Der Test `createTestUser("a")` aus dem Prototyp scheitert an der Mindestlänge d
 |---|---|---|
 | O1 | Eigenes Favicon per Config | Billig und nützlich, noch nicht entschieden. Hintergrundbild ist gestrichen |
 | O2 | Refresh-Tokens | Nicht in v1, auf Wunsch nachrüsten |
-| O3 | Docker-Image | Voraussichtlich mit 1.0 |
+| O3 | Docker-Image | Umgesetzt am 27.12.2026, gebaut und getestet in der CI, veröffentlicht ab dem nächsten Release nach 0.8.0 |
 | O4 | Pro Ziel-App prüfen: PKCE-Unterstützung, Verhalten nach Ablauf des Access-Tokens, Gruppen-Claim | Vor dem Einsatz, Ergebnis in `docs/` |
 
 ## 15. Umsetzungsschritte

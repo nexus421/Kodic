@@ -6,8 +6,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Kodic (Kotlin Digital Identity Center, wordmark "µkodic.", spoken and technical name Kodic or `kodic`), a small self-hosted OpenID Connect provider that signs
 people in with passkeys only (Kotlin, Ktor CIO, Exposed on SQLite, Yubico webauthn-server-core, Nimbus JOSE+JWT,
-kotlinx.html). Status: in production, 1.0 follows after the test phase, fat JAR only before 1.0, Docker planned for
-1.0. Until 1.0 breaking changes to config, behaviour and database are fine without compatibility code, but every break must be
+kotlinx.html). Status: in production, 1.0 follows after the test phase. The fat JAR with systemd is the recommended way, the Docker
+image an offer for others that only CI runs. Until 1.0 breaking changes to config, behaviour and database are fine without compatibility code, but every break must be
 announced (commit message, answer, docs).
 
 [SECURITY.md](SECURITY.md) in the root is the policy for reporting vulnerabilities, [docs/security.md](docs/security.md) the
@@ -41,6 +41,10 @@ The setup link for the first admin is in its output.
 `e2eTest` runs `EndToEndTest` (tag `e2e`, excluded from `test`) in Chromium with a virtual passkey authenticator and
 writes screenshots to `build/e2e`. JUnit silently skips test methods that do not return `Unit`, so write
 `fun x(): Unit = testApplication { ... }`.
+
+`./gradlew dockerImageTest` with `KODIC_DOCKER_IMAGE` runs `DockerImageTest` (tag `docker`, excluded from `test`) against
+the Docker image with `deploy/docker-compose.yml`. It needs docker and runs in CI, see docs/development.md. A changed
+route or form field of the first run has to be changed there too.
 
 Dependencies are locked (`gradle.lockfile`). After a version change run `./gradlew dependencies --write-locks`.
 Always the newest released version, checked on Maven Central. `./gradlew renderIcons` renders the PNG icons from

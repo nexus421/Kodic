@@ -19,6 +19,7 @@
   <a href="https://github.com/nexus421/Kodic/releases"><img src="https://img.shields.io/github/v/release/nexus421/Kodic?include_prereleases&label=release" alt="Latest release"></a>
   <a href="docs/development.md#openid-conformance-suite"><img src="https://img.shields.io/badge/OpenID_conformance-Basic_OP_passed-brightgreen" alt="OpenID conformance suite, Basic OP profile passed"></a>
   <img src="https://img.shields.io/badge/Java-25%2B-orange" alt="Java 25 or newer">
+  <a href="docs/deployment.md#docker"><img src="https://img.shields.io/badge/Docker-amd64_%7C_arm64-2496ED?logo=docker&logoColor=white" alt="Docker image for amd64 and arm64"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License Apache-2.0"></a>
 </p>
 
@@ -29,9 +30,8 @@
 </p>
 
 > [!NOTE]
-> Kodic runs in production, 1.0 follows after the test phase. It passes its unit, browser and conformance tests. Before
-> 1.0 there is only the fat JAR, a Docker image is planned for 1.0. Breaking changes to config and database are
-> announced in the release notes.
+> Kodic runs in production, 1.0 follows after the test phase. It passes its unit, browser and conformance tests. Until
+> 1.0 breaking changes to config and database are possible, the release notes announce them.
 
 ## Features
 
@@ -57,6 +57,7 @@
 - Audit log of what matters (sign-ins, passkeys, admin actions, key changes, problems), filterable in the UI
 - No database server, no mail server, no Redis: one process with an embedded SQLite file next to your apps
 - Notifications to KNot by webhook, `/healthz` for monitoring
+- One fat JAR with a hardened systemd unit, or a Docker image with a compose file
 - Server-rendered pages, one small script, strict Content Security Policy, works on phones
 
 ## Scope
@@ -105,14 +106,15 @@ there. To click through everything with a demo app:
 ./gradlew devRun
 ```
 
-As a service with systemd and a reverse proxy see [Deployment](docs/deployment.md).
+As a service behind a reverse proxy see [Deployment](docs/deployment.md), with [systemd](docs/deployment.md#systemd)
+(recommended) or [Docker](docs/deployment.md#docker).
 
 ## Documentation
 
 - [Screenshots](docs/screenshots.md): the main pages on desktop and phone
 - [Usage](docs/usage.md): first admin, invites, passkeys, groups, apps, activity, recovery, switching from Pocket ID
 - [Configuration](docs/configuration.md): config file, connecting an app
-- [Deployment](docs/deployment.md): systemd, reverse proxy, backups, command line tools
+- [Deployment](docs/deployment.md): systemd, Docker, reverse proxy, backups, command line tools
 - [Security](docs/security.md): what Kodic protects and what you should do
 - [Development](docs/development.md): build, tests, browser tests, endpoints, project layout
 - [Decisions](docs/decisions.md): what was decided and why, in short

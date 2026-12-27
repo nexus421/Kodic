@@ -50,6 +50,33 @@ exchange and signature check, sign-out back to the app, passkey login, invite of
 screen, groups with `access_denied`, and the admin pages. Screenshots land in `build/e2e`, the ones in
 `docs/images` come from there. `playwrightInstall -PwithDeps` also installs the system libraries (CI, needs sudo).
 
+### Docker image
+
+```bash
+./gradlew build shadowJar
+docker build --tag kodic:test .
+env KODIC_DOCKER_IMAGE=kodic:test ./gradlew dockerImageTest
+```
+
+The [Dockerfile](../Dockerfile) packs the finished JAR, so the build comes first.
+[DockerImageTest.kt](../src/test/kotlin/bayern/kickner/kodic/DockerImageTest.kt) starts the image with
+[deploy/docker-compose.yml](../deploy/docker-compose.yml) itself (only image and host port are replaced) and a config made
+from `config.example.json`. It checks the restrictions, sets up the first admin with a passkey from `SoftPasskey`, adds
+an app and signs in to it with token exchange and signature check. Then it replaces the container like an update,
+signs in again and recovers the admin with `recover`. The test fails without `KODIC_DOCKER_IMAGE`, so CI cannot skip it
+unnoticed.
+
+- `build.yml` runs it on every push on amd64 and arm64, the image is never pushed there.
+- `release.yml` attaches the JAR first. Then the image job builds the image from that JAR, tests it and pushes it for both
+  platforms.
+- `rebuild-image.yml` compares once a day the digest of `amazoncorretto:25-al2023-headless` with the label
+  `org.opencontainers.image.base.digest` of the published image. On a difference it builds the latest release again on
+  the new base, tests it and pushes `<version>-r<n>`, `<version>` and `latest`. GitHub turns schedules off after 60 days
+  without activity in the repository, watch for its mail and enable the workflow again.
+
+Not covered: a real proxy with TLS and an update from the published image. The latter follows with 1.0, before that the
+database may change in incompatible ways.
+
 ### OpenID conformance suite
 
 Before 1.0 and after changes to the OIDC endpoints Kodic is checked by hand with the hosted

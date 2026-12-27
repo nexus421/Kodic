@@ -63,7 +63,7 @@ Kodic decides who may enter every app behind it. This page says what it protects
 ## What Kodic does not do
 
 - **No encryption at rest.** The database holds hashes and public passkey keys only. The only secrets are the
-  signing keys, protected by file permissions and the systemd sandbox. Use an encrypted
+  signing keys, protected by file permissions and the sandbox of the systemd unit or the compose file. Use an encrypted
   disk if your host offers one.
 - **No mail**, so no verification of addresses. `email_verified` is what the admin ticks. Apps that link accounts by
   mail trust it, only tick it for addresses you know.
@@ -76,8 +76,10 @@ Kodic decides who may enter every app behind it. This page says what it protects
 
 ## What you should do
 
-- Run Kodic behind a TLS reverse proxy and bind it to loopback (the default).
-- Keep `config.json` readable for root only (the systemd unit opens it as root and hands it to Kodic on standard input).
+- Run Kodic behind a TLS reverse proxy and bind it to loopback (the default). With Docker publish the port only on
+  `127.0.0.1`, as the compose file does.
+- Keep `config.json` readable for root only (the systemd unit opens it as root and hands it to Kodic on standard input),
+  with Docker for UID 10001 only.
 - Give every user at least two passkeys on different devices.
 - Tick "Always ask for the passkey" for sensitive apps, and keep the session short that such an app holds itself.
 - Store a client secret only in the app and a password manager. If it leaks, create a new one on the page of the app.

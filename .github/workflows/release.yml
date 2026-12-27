@@ -2,9 +2,11 @@ name: Release
 
 # Runs when a release is published on GitHub. The tag must match the version in build.gradle.kts (tag v0.2.0 needs
 # version = "0.2.0"), otherwise the run fails and attaches nothing. Then it runs all tests including the end-to-end
-# tests, builds kodic.jar, checks it and attaches it together with its SHA-256 sum. The systemd unit and the example
-# config are not attached, docs/deployment.md downloads them from master, which matches the latest release. Before 1.0
-# there is only the JAR, a Docker image is planned for 1.0.
+# tests, builds kodic.jar, checks it and attaches it together with its SHA-256 sum. The systemd unit, the compose file and
+# the example config are not attached, docs/deployment.md downloads them from master, which matches the latest release.
+# Afterwards the image job builds the Docker image from exactly that attached JAR, tests it and pushes it for amd64 and
+# arm64 to ghcr.io as <version> and, unless it is a pre-release, as latest. If that fails, the release still has its JAR
+# and the job can run again on its own. rebuild-image.yml renews the image later when its base image changes.
 on:
   release:
     types: [published]
@@ -50,3 +52,74 @@ jobs:
           cd build/libs
           sha256sum kodic.jar > kodic.jar.sha256
           gh release upload "$GITHUB_REF_NAME" kodic.jar kodic.jar.sha256 --clobber --repo "$GITHUB_REPOSITORY"
+
+  image:
+    needs: jar
+    runs-on: ubuntu-latest
+    # Only this job may push packages, it needs no write access to the repository.
+    permissions:
+      contents: read
+      packages: write
+    # Shared with rebuild-image.yml. Otherwise a rebuild of the release before could move latest back.
+    concurrency:
+      group: image-publish
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The image holds the JAR attached to the release, checked against its checksum.
+      - name: Download kodic.jar from the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p build/libs
+          cd build/libs
+          gh release download "$GITHUB_REF_NAME" --pattern kodic.jar --pattern kodic.jar.sha256 --repo "$GITHUB_REPOSITORY"
+          sha256sum -c kodic.jar.sha256
+
+      # Only for dockerImageTest, the image holds the downloaded JAR.
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: corretto
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      # QEMU only runs the one RUN step of the Dockerfile for arm64, the JAR itself is the same on every platform.
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to ghcr.io
+        env:
+          REGISTRY_TOKEN: ${{ github.token }}
+        run: echo "$REGISTRY_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+
+      - name: Build, test and push the image
+        env:
+          PRERELEASE: ${{ github.event.release.prerelease }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          tags=(--tag "$image:$version")
+          if [ "$PRERELEASE" != "true" ]; then tags+=(--tag "$image:latest"); fi
+          # Same pinning and label as rebuild-image.yml, so that it only rebuilds once the base image changes.
+          base="amazoncorretto:25-al2023-headless"
+          grep -qx "FROM $base" Dockerfile || { echo "::error::The Dockerfile does not start FROM $base"; exit 1; }
+          digest="$(docker buildx imagetools inspect "$base" --format '{{json .Manifest}}' | jq -r .digest)"
+          if ! [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            echo "::error::Could not read the digest of $base"
+            exit 1
+          fi
+          common=(
+            --build-arg VERSION="$version"
+            --build-context "$base=docker-image://$base@$digest"
+            --label "org.opencontainers.image.base.name=$base"
+            --label "org.opencontainers.image.base.digest=$digest"
+          )
+
+          docker buildx build "${common[@]}" --platform linux/amd64 --tag kodic:test --load .
+          docker run --rm --entrypoint java kodic:test -version
+          KODIC_DOCKER_IMAGE=kodic:test ./gradlew dockerImageTest
+
+          docker buildx build "${common[@]}" --platform linux/amd64,linux/arm64 "${tags[@]}" --push .

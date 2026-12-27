@@ -137,7 +137,7 @@ kotlin.sourceSets.main {
 }
 
 tasks.test {
-    useJUnitPlatform { excludeTags("e2e") }
+    useJUnitPlatform { excludeTags("e2e", "docker") }
     jvmArgs("--enable-native-access=ALL-UNNAMED")
 }
 
@@ -152,6 +152,22 @@ val e2eTest = tasks.register<Test>("e2eTest") {
     jvmArgs("--enable-native-access=ALL-UNNAMED")
     shouldRunAfter(tasks.test)
     outputs.upToDateWhen { false }
+    testLogging {
+        events("failed")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    }
+}
+
+// Tests the Docker image named in KODIC_DOCKER_IMAGE, see DockerImageTest. The image changes under the same tag, so the
+// task is never up to date.
+tasks.register<Test>("dockerImageTest") {
+    group = "verification"
+    description = "Runs a whole first start against the image in KODIC_DOCKER_IMAGE, needs docker with compose."
+    testClassesDirs = sourceSets["test"].output.classesDirs
+    classpath = sourceSets["test"].runtimeClasspath
+    useJUnitPlatform { includeTags("docker") }
+    outputs.upToDateWhen { false }
+    // A failure carries the container log in its message, CI should show it without downloading the report
     testLogging {
         events("failed")
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
