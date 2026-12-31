@@ -79,7 +79,7 @@ Kodic decides who may enter every app behind it. This page says what it protects
 - Run Kodic behind a TLS reverse proxy and bind it to loopback (the default). With Docker publish the port only on
   `127.0.0.1`, as the compose file does.
 - Keep `config.json` readable for root only (the systemd unit opens it as root and hands it to Kodic on standard input),
-  with Docker for UID 10001 only.
+  with Docker and a webhook for UID 10001 only.
 - Give every user at least two passkeys on different devices.
 - Tick "Always ask for the passkey" for sensitive apps, and keep the session short that such an app holds itself.
 - Store a client secret only in the app and a password manager. If it leaks, create a new one on the page of the app.

@@ -44,7 +44,7 @@ private const val CALLBACK = "https://dirl.example.com/auth/callback"
 
 /**
  * Runs the Docker image the way docs/deployment.md "Docker" tells users to: with deploy/docker-compose.yml itself, a
- * config made from config.example.json, config and data directory owned by UID 10001. Then it goes through a whole
+ * config made from deploy/config.docker.json, the data in the named volume. Then it goes through a whole
  * first run over the published port: setup link from the log, first admin, an app, a sign-in to it with token
  * exchange. After that it replaces the container as an update does and recovers the admin on the command line.
  * Passkeys come from [SoftPasskey].
@@ -71,11 +71,8 @@ class DockerImageTest {
         File(dir, "docker-compose.yml").writeText(compose.replace(COMPOSE_IMAGE, image).replace(COMPOSE_PORT, "127.0.0.1:$port:8090"))
 
         // What the docs tell users to change in the example, everything else has to fit the image as it is
-        val example = Json.parseToJsonElement(File("config.example.json").readText()).jsonObject
-        File(dir, "config.json").writeText(JsonObject(example + mapOf("issuer" to JsonPrimitive(issuer), "host" to JsonPrimitive("0.0.0.0"))).toString())
-        File(dir, "data").mkdir()
-        // The owner and modes docs/deployment.md asks for. The test user cannot chown, a throwaway container can
-        asRoot("chown 10001:10001 /work/data /work/config.json && chmod 0700 /work/data && chmod 0400 /work/config.json")
+        val example = Json.parseToJsonElement(File("deploy/config.docker.json").readText()).jsonObject
+        File(dir, "config.json").writeText(JsonObject(example + ("issuer" to JsonPrimitive(issuer))).toString())
 
         compose("up", "-d")
         awaitHealthy()
@@ -83,9 +80,7 @@ class DockerImageTest {
 
     @AfterEach
     fun stop() {
-        runCatching { compose("down", "--timeout", "5") }
-        val owner = "${Files.getAttribute(dir.toPath(), "unix:uid")}:${Files.getAttribute(dir.toPath(), "unix:gid")}"
-        runCatching { asRoot("chown -R $owner /work") }
+        runCatching { compose("down", "--volumes", "--timeout", "5") }
         dir.deleteRecursively()
     }
 
@@ -104,9 +99,11 @@ class DockerImageTest {
         assertFalse(log().contains("/invite/"), "with the old data there is no second setup")
         assertEquals(keyId, signInToApp(signIn(passkey), app), "the signing key must be the same after an update")
 
-        // The command line tools as docs/deployment.md describes them for Docker
+        // The command line tools and the backup as docs/deployment.md describes them for Docker
         compose("stop")
         val recoverPath = linkIn(compose("run", "--rm", "-T", "kodic", "recover=ada"))
+        compose("cp", "kodic:/var/lib/kodic", "backup")
+        listOf("kodic.db", "signing-keys.json", "audit").forEach { assertTrue(File(dir, "backup/$it").exists(), "$it is missing in the backup") }
         compose("start")
         awaitHealthy()
         val newPasskey = SoftPasskey()
@@ -191,11 +188,6 @@ class DockerImageTest {
 
     /** The log of the current container. */
     private fun log(): String = compose("logs", "--no-color", "--no-log-prefix", "kodic")
-
-    /** Runs [script] as root in a throwaway container of the image, with the test directory at `/work`. */
-    private fun asRoot(script: String) {
-        docker("run", "--rm", "--user", "0:0", "--network", "none", "--entrypoint", "/bin/sh", "-v", "$dir:/work", image, "-c", script)
-    }
 
     /** Waits until `/healthz` answers over the published port, fails with the container log when it never does. */
     private fun awaitHealthy() {

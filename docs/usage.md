@@ -53,9 +53,9 @@ group called `admin` only means something to the apps that read it.
 questions:
 
 1. The name, shown on the sign-in page ("Sign in to Dirl").
-2. Where it runs. "On its own server" (Dirl and most self-hosted apps) gets a client secret. "Only in the browser
+2. Where it runs. "On its own server" (most self-hosted apps) gets a client secret. "Only in the browser
    or on a phone" gets none and always needs PKCE.
-3. The redirect URI, which the app names in its OIDC settings, for Dirl `https://dirl.example.com/auth/callback`.
+3. The redirect URI, which the app names in its OIDC settings, for example `https://app.example.com/callback`.
    Optionally the address after sign-out.
 4. Who may sign in: everyone, or only members of groups ticked from the existing ones.
 
@@ -97,15 +97,13 @@ A user who lost every passkey gets a passkey link from an admin. An admin who lo
 `recover=<username>` on the server, see [Deployment](deployment.md#command-line-tools). A new passkey link ends the
 older one of the same account.
 
-## Switching from Pocket ID
+## Switching from another provider
 
 There is no import. Invite every user again, each creates a new passkey, and add every app again. In the app's
 settings replace issuer, client ID and secret with the values Kodic shows, the redirect URI stays the same.
 
 Every user gets a new `sub` (the user's UUID, shown in the address of the user page `/admin/users/{id}`). Apps that
-link accounts by `sub`, which most do, see a new user. Prepare that in the app before the switch. **Dirl**, for
-example, lets only known `sub` values into an existing vault: put your new `sub` into `oidc.allowedSubjects`, sign
-in, then allow the other users from their access requests and remove the old entries.
+link accounts by `sub`, which most do, see a new user. Prepare that in the app before the switch.
 
 Kodic sends `sub`, `preferred_username`, `name`, `email`, `email_verified` and `groups`. Apps that need refresh tokens,
 wildcard redirect URIs, `picture`, `given_name`, `family_name` or custom claims do not work with Kodic.

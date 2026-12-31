@@ -1,16 +1,15 @@
 # Deployment
 
 Kodic is one fat JAR. It listens on `127.0.0.1:8090` by default and expects a reverse proxy in front that
-terminates TLS. Java 25 or newer is needed (for example Amazon Corretto 25).
+terminates TLS. Java 25 or newer is needed.
 
 Recommended is the fat JAR with systemd, the [Docker](#docker) image is an offer for hosts that run everything in Docker.
 
 ## systemd
 
 [deploy/kodic.service](../deploy/kodic.service) runs Kodic as a dynamic user with a hardened sandbox. The data
-lives in `/var/lib/kodic`, the config stays root's own file in `/etc/kodic`. systemd opens it as root and hands it to
-Kodic on standard input (`StandardInput=file:` and `config=-`). That needs no mount, so the unit also runs in an
-unprivileged LXC or Incus container without nesting.
+lives in `/var/lib/kodic`, the config stays root's own file in `/etc/kodic`. The unit hands it to
+Kodic on standard input (`config=-`).
 
 Every release carries `kodic.jar` and its SHA-256 sum. The unit and `config.example.json` come straight from
 `master`, which matches the latest release. A server needs no clone:
@@ -46,16 +45,13 @@ database, signing keys or command target rejected. The unit does not restart on 
 In an empty directory:
 
 ```bash
-curl -fL --remote-name-all https://raw.githubusercontent.com/nexus421/Kodic/master/{deploy/docker-compose.yml,config.example.json}
-mv config.example.json config.json
+curl -fL -O https://raw.githubusercontent.com/nexus421/Kodic/master/deploy/docker-compose.yml \
+  -o config.json https://raw.githubusercontent.com/nexus421/Kodic/master/deploy/config.docker.json
 ```
 
-Set `issuer` and `"host": "0.0.0.0"` in `config.json`, leave `port` and `dataDir` as they are. Then:
+Set `issuer` in `config.json`, then:
 
 ```bash
-sudo install -d -o 10001 -g 10001 -m 0700 data
-sudo chown 10001:10001 config.json
-sudo chmod 0400 config.json
 docker compose up -d
 docker compose logs kodic
 ```
@@ -63,6 +59,9 @@ docker compose logs kodic
 The log shows the setup link for the first admin. Its warning about `0.0.0.0` is fine, the compose file publishes the
 port only on `127.0.0.1`. Update with `docker compose pull` and `docker compose up -d`.
 
+- The data is in the volume `kodic_data`. `docker compose down -v` deletes it with all users and passkeys.
+- The container runs as UID 10001 and has to be able to read `config.json`. With a webhook the file holds an API key,
+  then protect it with `sudo chown 10001 config.json` and `sudo chmod 0400 config.json`.
 - `ghcr.io/nexus421/kodic` for amd64 and arm64, tagged with the version and `latest`. Security updates of the base image
   reach the latest release within a day, with the same `kodic.jar`.
 - The container is restricted like the unit, see [deploy/docker-compose.yml](../deploy/docker-compose.yml).
@@ -71,34 +70,11 @@ port only on `127.0.0.1`. Update with `docker compose pull` and `docker compose 
 
 ## Reverse proxy
 
-Forward the issuer's host to `127.0.0.1:8090` and set `X-Forwarded-For`. Kodic uses the last entry of that header
-for the audit log and the rate limit. Make Kodic reachable for the proxy alone: keep `host` at `127.0.0.1`, or close
-the port in the firewall when Kodic runs on another host. Anyone who reaches Kodic directly could fake the address.
-A proxy in a container joins Kodic's Docker network and forwards to `kodic:8090`, keep other containers out of it.
+Kodic speaks plain HTTP and needs a reverse proxy with TLS in front, which one is up to you. Kodic expects from it:
 
-Caddy:
-
-```
-auth.example.com {
-    reverse_proxy 127.0.0.1:8090
-}
-```
-
-nginx:
-
-```
-server {
-    listen 443 ssl;
-    server_name auth.example.com;
-    # ssl_certificate ...
-    location / {
-        proxy_pass http://127.0.0.1:8090;
-        proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
-}
-```
+- It forwards the issuer's host to Kodic's port.
+- It sets `X-Forwarded-For`. Kodic uses the last entry for the audit log and the rate limit.
+- Only the proxy can reach the port. Anyone who reaches Kodic directly could fake the address.
 
 The issuer must be the public URL without path. Passkeys are bound to its host name: a new domain makes every
 passkey unusable, everybody then needs a passkey link.
@@ -109,22 +85,30 @@ passkey unusable, everybody then needs a passkey link.
 
 ## Backups
 
-Everything is in `dataDir`, with Docker that is the directory `data` next to the compose file:
+Everything is in `dataDir`:
 
 | File | What | How |
 |---|---|---|
-| `kodic.db` | Users, passkeys, invites, sessions, apps | `sqlite3 /var/lib/kodic/kodic.db ".backup /backup/kodic.db"` (consistent while Kodic runs) |
+| `kodic.db` | Users, passkeys, invites, sessions, apps | With an SQLite backup tool while Kodic runs, a plain copy only while it is stopped |
 | `signing-keys.json` | Signing keys (private) | Copy, keep the copy as private as the original |
 | `audit/` | Audit log, one file per month | Copy |
 
-The config lives in `/etc/kodic`, client secrets exist only as hashes in `kodic.db`. Without `signing-keys.json` a restored Kodic creates a new key,
-apps then reject the tokens they still hold and sign in again. Keys rotate every 90 days, so an old backup does not
-stay a risk forever.
+With Docker copy the whole volume while Kodic is stopped, and keep `config.json` as well:
+
+```bash
+docker compose stop
+docker compose cp kodic:/var/lib/kodic backup
+docker compose start
+```
+
+With systemd the config lives in `/etc/kodic`. Client secrets exist only as hashes in `kodic.db`. Without
+`signing-keys.json` a restored Kodic creates a new key, apps then reject the tokens they still hold and sign in again.
+Keys rotate every 90 days, so an old backup does not stay a risk forever.
 
 ## Command line tools
 
-Both change the files of the service, so they run as its dynamic user while Kodic is stopped. systemd does not
-document two units under the same dynamic user at the same time. With the unit above:
+Both change the files of the service, so they run as its dynamic user while Kodic is stopped. With the
+unit above:
 
 ```bash
 sudo systemctl stop kodic
@@ -149,17 +133,28 @@ docker compose start
   new key once it is started again, the old key stays in `/jwks` for a day.
 - `check` only validates the config.
 
-Tested on a production server with `check` and `recover`, the link added a passkey. Without the unit (a plain
-`java -jar` setup) run the same JAR with the same config as the user that owns `dataDir`.
+Without the unit (a plain `java -jar` setup) run the same JAR with the same config as the user that owns `dataDir`.
 
 ## Updates
 
-Download the new JAR and its sum as above, then:
+Read the release notes first. Before 1.0 the database may change in incompatible ways, they say when a fresh `dataDir`
+is needed or the unit changed. Then download the latest release and install it, a wrong sum stops before that:
 
 ```bash
-sudo install -m 0644 kodic.jar /opt/kodic/kodic.jar
-sudo systemctl restart kodic
+cd "$(mktemp -d)"
+curl -fL --remote-name-all https://github.com/nexus421/Kodic/releases/latest/download/kodic.jar{,.sha256}
+sha256sum -c kodic.jar.sha256 && \
+  sudo install -m 0644 kodic.jar /opt/kodic/kodic.jar && \
+  sudo systemctl restart kodic
 ```
 
-If the release notes say the unit changed, download and install the new `kodic.service` too and run `daemon-reload`. Before 1.0 the database may change in incompatible ways, the release
-notes say when a fresh `dataDir` is needed. Read them before updating.
+If the unit changed, install the new one before that:
+
+```bash
+cd "$(mktemp -d)"
+curl -fL --remote-name-all https://raw.githubusercontent.com/nexus421/Kodic/master/deploy/kodic.service
+sudo install -m 0644 kodic.service /etc/systemd/system/kodic.service
+sudo systemctl daemon-reload
+```
+
+With Docker see [above](#docker).

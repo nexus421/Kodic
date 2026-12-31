@@ -1,0 +1,8 @@
+{
+  "issuer": "https://auth.example.com",
+  "host": "0.0.0.0",
+  "port": 8090,
+  "dataDir": "/var/lib/kodic",
+  "rpName": "Kodic",
+  "sessionLifetimeHours": 12
+}

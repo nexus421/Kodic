@@ -1,7 +1,10 @@
 # Kodic with Docker Compose, see docs/deployment.md "Docker".
 #
-# Next to this file: config.json (from config.example.json, with "host": "0.0.0.0") and the directory data, both
-# owned by UID 10001. TLS stays with your reverse proxy, it forwards the issuer's host to 127.0.0.1:8090.
+# Next to this file: config.json (from deploy/config.docker.json). TLS stays with your reverse proxy, it forwards the
+# issuer's host to 127.0.0.1:8090.
+#
+# The name is fixed, so the volume is always kodic_data, whatever this directory is called.
+name: kodic
 services:
   kodic:
     # latest is the newest release. For a fixed release use its version as tag instead.
@@ -12,7 +15,7 @@ services:
       - "127.0.0.1:8090:8090"
     volumes:
       - ./config.json:/etc/kodic/config.json:ro
-      - ./data:/var/lib/kodic
+      - data:/var/lib/kodic
     # Times in the log and in webhooks are UTC, unless you set your zone:
     # environment:
     #   TZ: Europe/Berlin
@@ -30,3 +33,6 @@ services:
     ulimits:
       core: 0
     mem_limit: 512m
+volumes:
+  # Docker creates it with the owner and mode the directory has in the image. "docker compose down -v" deletes it.
+  data:

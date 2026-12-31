@@ -13,9 +13,9 @@ so a typo never falls back to a default silently. Every problem is reported at o
 }
 ```
 
-[config.example.json](../config.example.json) holds the server settings with their
-defaults (`dataDir` set for the systemd unit and the Docker image). Apps are not part of the config: they are added under **Admin › Apps**
-(see [usage](usage.md#apps)) and live in the database.
+[config.example.json](../config.example.json) holds the server settings with their defaults (`dataDir` set for the
+systemd unit), [deploy/config.docker.json](../deploy/config.docker.json) the same for Docker. Apps are not part of the
+config: they are added under **Admin › Apps** (see [usage](usage.md#apps)) and live in the database.
 
 ## Full example
 
@@ -42,7 +42,7 @@ Every field, with the webhook:
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `issuer` | String | required | Public base URL, `https` (http only for localhost), lowercase host, no default port, no path. Passkeys are bound to its host: changing it later makes every passkey unusable |
-| `host` | String | `127.0.0.1` | Bind address, `0.0.0.0` in the Docker image. TLS belongs to the reverse proxy |
+| `host` | String | `127.0.0.1` | Bind address, `0.0.0.0` with Docker. TLS belongs to the reverse proxy |
 | `port` | Int | `8090` | |
 | `dataDir` | String | `data` | Holds `kodic.db`, `signing-keys.json` and `audit/`. With the systemd unit and in the Docker image `/var/lib/kodic` |
 | `rpName` | String | `Kodic` | Name shown in the passkey dialog |
@@ -78,10 +78,8 @@ When an app is added, Kodic shows every value it needs with a copy button: clien
 discovery URL, the single endpoints, scopes and claims. Most apps only need the issuer or the discovery URL
 (`https://auth.example.com/.well-known/openid-configuration`), the client ID, the secret and the scopes.
 
-**Dirl**, for example, takes in its `oidc` section `issuer` (`https://auth.example.com`, exactly, without a slash at
-the end), `clientId` and `clientSecret`. Its redirect URI is its public address plus `/auth/callback`, for example
-`https://dirl.example.com/auth/callback`. With the scope `groups` and an app limited to a group, only members of that
-group get in.
+Enter the issuer exactly as shown, without a slash at the end. The redirect URI and the names of the settings are in
+the documentation of the app.
 
 Whether an app trusts `email_verified` to link existing accounts differs from app to app. Only tick "Email is
 verified" for addresses you know are right.

@@ -61,9 +61,9 @@ env KODIC_DOCKER_IMAGE=kodic:test ./gradlew dockerImageTest
 The [Dockerfile](../Dockerfile) packs the finished JAR, so the build comes first.
 [DockerImageTest.kt](../src/test/kotlin/bayern/kickner/kodic/DockerImageTest.kt) starts the image with
 [deploy/docker-compose.yml](../deploy/docker-compose.yml) itself (only image and host port are replaced) and a config made
-from `config.example.json`. It checks the restrictions, sets up the first admin with a passkey from `SoftPasskey`, adds
+from `deploy/config.docker.json`. It checks the restrictions, sets up the first admin with a passkey from `SoftPasskey`, adds
 an app and signs in to it with token exchange and signature check. Then it replaces the container like an update,
-signs in again and recovers the admin with `recover`. The test fails without `KODIC_DOCKER_IMAGE`, so CI cannot skip it
+signs in again, copies a backup and recovers the admin with `recover`. The test fails without `KODIC_DOCKER_IMAGE`, so CI cannot skip it
 unnoticed.
 
 - `build.yml` runs it on every push on amd64 and arm64, the image is never pushed there.
@@ -80,9 +80,8 @@ database may change in incompatible ways.
 ### OpenID conformance suite
 
 Before 1.0 and after changes to the OIDC endpoints Kodic is checked by hand with the hosted
-[OpenID conformance suite](https://www.certification.openid.net/) of the OpenID Foundation (free for testing, sign
-in with Google or GitLab). Test plan "OpenID Connect Core: Basic Certification Profile Authorization server test"
-with discovery, static client and `client_secret_basic`, against a Kodic reachable over HTTPS. It needs two apps
+[OpenID conformance suite](https://www.certification.openid.net/) of the OpenID Foundation. Test
+plan "OpenID Connect Core: Basic Certification Profile Authorization server test" with discovery, static client and `client_secret_basic`, against a Kodic reachable over HTTPS. It needs two apps
 with the redirect URI `https://www.certification.openid.net/test/a/<alias>/callback` and "This app cannot do PKCE"
 ticked, since the Basic plan sends no PKCE. Sign in with a passkey when the suite sends you to Kodic, delete both apps
 afterwards. Whatever the suite finds is fixed together with a route test, so CI keeps it covered. Not part of CI:

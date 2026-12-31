@@ -105,6 +105,8 @@ Short list of what was decided and why. Reviews do not report these again. The r
 - **The fat JAR with systemd is the recommended way, the Docker image an offer** for hosts that run everything in Docker.
   It changes nothing in Kodic: no environment variables for the config, no proxy and no TLS in the compose file. The
   author does not run it himself, so CI tests it on every push.
+- **With Docker the data is in a named volume**, not in a directory next to the compose file. The volume takes owner and
+  mode from the image, so nobody has to create a directory for UID 10001 first.
 - **The image is built from the released JAR**, not from source, and its base is not pinned in the Dockerfile. A daily
   rebuild brings security updates of Corretto and Amazon Linux to the latest release only.
 - **A Docker problem never holds back a release.** The JAR is attached first, the image job tests and pushes afterwards.
@@ -114,5 +116,7 @@ Short list of what was decided and why. Reviews do not report these again. The r
   `LoadCredential`. The credentials directory needs a mount that an unprivileged LXC or Incus container without
   nesting does not allow, and Kodic then found no config. Standard input keeps `DynamicUser` and a config only root
   can read, and runs everywhere.
+- **The docs describe Kodic only.** They say what Kodic needs from its surroundings (a reverse proxy with TLS, for
+  example), never how to set up other tools or apps. Such instructions would have to follow every change over there.
 - **Apache License 2.0**, not MIT: the NOTICE file with the author has to travel with every copy, the name "Kodic"
   is not licensed with the code, and contributors grant a patent license.

@@ -108,6 +108,7 @@ class ConfigLoaderTest {
     @Test
     fun `the example config is valid`() {
         assertIs<ResultOf2.Success<AppConfig>>(loadConfig("config.example.json"))
+        assertIs<ResultOf2.Success<AppConfig>>(loadConfig("deploy/config.docker.json"))
     }
 
     @Test

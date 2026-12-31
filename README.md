@@ -112,9 +112,9 @@ As a service behind a reverse proxy see [Deployment](docs/deployment.md), with [
 ## Documentation
 
 - [Screenshots](docs/screenshots.md): the main pages on desktop and phone
-- [Usage](docs/usage.md): first admin, invites, passkeys, groups, apps, activity, recovery, switching from Pocket ID
+- [Usage](docs/usage.md): first admin, invites, passkeys, groups, apps, activity, recovery, switching from another provider
 - [Configuration](docs/configuration.md): config file, connecting an app
-- [Deployment](docs/deployment.md): systemd, Docker, reverse proxy, backups, command line tools
+- [Deployment](docs/deployment.md): systemd, Docker, what the reverse proxy must do, backups, command line tools
 - [Security](docs/security.md): what Kodic protects and what you should do
 - [Development](docs/development.md): build, tests, browser tests, endpoints, project layout
 - [Decisions](docs/decisions.md): what was decided and why, in short
