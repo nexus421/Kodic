@@ -37,8 +37,8 @@
 - **Simple.** Does exactly what it should, no frills. Four questions add an app, then Kodic shows every value the app
   needs, ready to copy.
 - **Secure.** Passkeys only, so there is no password to steal, guess or reset. Accounts exist by invite only.
-- **Robust.** Few features, so there is little that can break. Tested with the conformance suite of the OpenID
-  Foundation without a failure.
+- **Reliable.** A small set of proven features that stays as it is. From 1.0 on updates should not break anything, so
+  running Kodic stays as easy as possible. Tested with the conformance suite of the OpenID Foundation without a failure.
 
 ## Features
 
