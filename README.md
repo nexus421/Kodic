@@ -11,7 +11,8 @@
 
 <p align="center">
   <b>Probably the simplest OpenID Connect provider you can host yourself.</b><br>
-  Passkeys only. No passwords, no mail, no codes. Your apps in four questions.
+  One sign-in for your self-hosted apps, with passkeys only. No passwords, no mail, no codes.
+  Run it with Docker or as a single JAR.
 </p>
 
 <p align="center">
@@ -24,14 +25,20 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/login.png" width="900" alt="Kodic sign-in page: a passkey button under a night sky above a glowing horizon">
+  <img src="docs/images/app-new.png" width="900" alt="Add an app in Kodic: four questions, from the name to who may sign in">
   <br>
   <a href="docs/screenshots.md">More screenshots</a>
 </p>
 
 > [!NOTE]
-> Kodic runs in production, 1.0 follows after the test phase. It passes its unit, browser and conformance tests. Until
-> 1.0 breaking changes to config and database are possible, the release notes announce them.
+> Kodic runs in production, 1.0 follows after the test phase. Until 1.0 breaking changes to config and database are
+> possible, the release notes announce them.
+
+- **Simple.** Does exactly what it should, no frills. Four questions add an app, then Kodic shows every value the app
+  needs, ready to copy.
+- **Secure.** Passkeys only, so there is no password to steal, guess or reset. Accounts exist by invite only.
+- **Robust.** Few features, so there is little that can break. Tested with the conformance suite of the OpenID
+  Foundation without a failure.
 
 ## Features
 
@@ -55,59 +62,50 @@
 - Every app change and role change confirmed with a passkey
 - Signing keys rotate every 90 days on their own, published two days ahead, `rotate-key` for emergencies
 - Audit log of what matters (sign-ins, passkeys, admin actions, key changes, problems), filterable in the UI
-- No database server, no mail server, no Redis: one process with an embedded SQLite file next to your apps
+- One process with an embedded SQLite file
 - Notifications to KNot by webhook, `/healthz` for monitoring
 - One fat JAR with a hardened systemd unit, or a Docker image with a compose file
 - Server-rendered pages, one small script, strict Content Security Policy, works on phones
 
-## Scope
-
-> **µ** for micro: small and simple on purpose. You still say Kodic.
-
-Kodic follows KISS and should stay small, in the code and in daily use: as little configuration as possible, as
-much as needed. Every feature brings new settings, new pages and new things that can break, and in an identity
-provider every one of them is one more thing to trust. So new features are not ruled out, but most requests will be
-declined, good ideas included. Until 1.0 expect changes, after 1.0 security fixes, bug fixes and dependency updates
-keep coming.
-
-Kodic will not get:
-
-- Passwords, mail or SMTP, TOTP, SMS or magic links
-- LDAP, SCIM or social login through other providers
-- Dynamic client registration
-- Implicit or hybrid flow, device code, client credentials or password grant
-- A consent screen, back-channel logout, avatars or theming
-- Custom claims beyond `groups`
-- An API, MCP, Terraform, high availability or Postgres
-- AI features
-
-Refresh tokens and CORS for browser apps are not in v1, they can come when an app really needs them. If you need the
-rest, a larger tool like Pocket ID, Authentik or Keycloak is a better fit. Bug reports are always welcome. Report
-security issues privately, see [SECURITY.md](SECURITY.md). Please open an issue before you send a pull request for a
-new feature.
-
 ## Quick start
 
-Needs Java 25 or newer. Take `kodic.jar` from the [latest release](https://github.com/nexus421/Kodic/releases) or
-build it with `./gradlew build shadowJar` (JDK 25, Gradle downloads Corretto if missing). Copy
-[config.example.json](config.example.json) to `config.json`, set `issuer` (see
-[Configuration](docs/configuration.md#minimal-config)), then:
+You need a domain and a reverse proxy with TLS, because passkeys need HTTPS. Only `localhost` works without, enough to
+try Kodic on your own machine.
+
+**1. Get the compose file and the config** in an empty directory:
+
+```bash
+curl -fL -O https://raw.githubusercontent.com/nexus421/Kodic/master/deploy/docker-compose.yml \
+  -o config.json https://raw.githubusercontent.com/nexus421/Kodic/master/deploy/config.docker.json
+```
+
+**2. Set `issuer`** in `config.json` to the public address of Kodic, for example `https://auth.example.com`.
+
+**3. Point your reverse proxy** at `127.0.0.1:8090`, see [what it must do](docs/deployment.md#reverse-proxy).
+
+**4. Start Kodic** and look for the setup link in the log:
+
+```bash
+docker compose up -d
+docker compose logs kodic
+```
+
+**5. Open the setup link**, choose a username and create your passkey. Then add your apps under Admin › Apps.
+
+**Without Docker:** take `kodic.jar` from the [latest release](https://github.com/nexus421/Kodic/releases/latest), it
+needs Java 25. Put `{"issuer": "https://auth.example.com"}` into `config.json` and start it. For permanent use install
+it as a [systemd service](docs/deployment.md#systemd).
 
 ```bash
 java -jar kodic.jar config=config.json
 ```
 
-On the first start without users Kodic writes one setup link for the first admin to its log. Open it, choose a
-username, create a passkey. Then add your apps under Admin › Apps. For local tests use
-`"issuer": "http://localhost:8090"` and `"dataDir": "data"`, browsers treat localhost as secure and passkeys work
-there. To click through everything with a demo app:
+**Just looking around?** The same works on your own machine with `"issuer": "http://localhost:8090"`. Or clone the
+repository and start Kodic together with a demo app (JDK 25):
 
 ```bash
 ./gradlew devRun
 ```
-
-As a service behind a reverse proxy see [Deployment](docs/deployment.md), with [systemd](docs/deployment.md#systemd)
-(recommended) or [Docker](docs/deployment.md#docker).
 
 ## Documentation
 
@@ -119,6 +117,30 @@ As a service behind a reverse proxy see [Deployment](docs/deployment.md), with [
 - [Development](docs/development.md): build, tests, browser tests, endpoints, project layout
 - [Decisions](docs/decisions.md): what was decided and why, in short
 - [Concept](docs/konzept.md) (German): requirements, design and reasoning
+
+## Scope
+
+> **µ** for micro: small and simple on purpose. You still say Kodic.
+
+Kodic stays small on purpose, in the code and in daily use. A new feature has to earn its place, because each one brings
+settings, pages and things that can break, and in an identity provider one more thing to trust. Most requests are
+therefore declined, good ideas included. After 1.0 security fixes, bug fixes and dependency updates keep coming.
+
+Left out on purpose:
+
+- Passwords, mail or SMTP, TOTP, SMS or magic links
+- LDAP, SCIM or social login through other providers
+- Dynamic client registration
+- Implicit or hybrid flow, device code, client credentials or password grant
+- A consent screen, back-channel logout, avatars or theming
+- Custom claims beyond `groups`
+- An API, MCP, Terraform, high availability or Postgres
+- AI features
+
+Refresh tokens and CORS for browser apps are not in v1, they can come when an app really needs them.
+
+Bug reports are always welcome. Please open an issue before you send a pull request for a new feature. Report security
+issues privately, see [SECURITY.md](SECURITY.md).
 
 ## Background
 
