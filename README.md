@@ -24,9 +24,9 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License Apache-2.0"></a>
 </p>
 
+https://github.com/user-attachments/assets/15c8c832-62fb-4965-a33d-60ae0fa8b8c2
+
 <p align="center">
-  <img src="docs/images/app-new.png" width="900" alt="Add an app in Kodic: four questions, from the name to who may sign in">
-  <br>
   <a href="docs/screenshots.md">More screenshots</a>
 </p>
 
